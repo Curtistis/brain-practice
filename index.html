@@ -111,6 +111,8 @@ main{padding-top:12px}
 .gans figcaption{font-weight:700;color:var(--ink)}
 .ga{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;width:100%}
 .ga button{aspect-ratio:1;border:0;border-radius:3px;background:var(--cell);padding:0;cursor:pointer}
+.ga button.xw{box-shadow:inset 0 0 0 3px var(--red)}
+.ga button.xm{outline:3px dashed var(--red);outline-offset:-4px}
 .ga button.y{background:#f4d34a;box-shadow:inset 0 0 0 1px rgba(13,20,51,.25)}
 .sim{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
 .sim summary{cursor:pointer;font-weight:700;min-height:32px}
@@ -580,7 +582,7 @@ const GEN={shengming:genG,shuzi:genF,xuanzhuan:genX,saolei:genL},LV={shengming:M
 const DEF={shengming:0,shuzi:4,xuanzhuan:3,saolei:0},KEY='brain-puzzles-v1';
 const FLAG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v15" stroke="currentColor" stroke-width="2"/><path d="M7 3.5l9 3.8-9 3.8z" fill="#e5383b"/></svg>';
 const P={},H={shengming:[],shuzi:[],xuanzhuan:[],saolei:[]};
-let S,selF=-1,selL=-1,hov=-1,simT=0;
+let S,selF=-1,selL=-1,hov=-1,simT=0,gErr={};
 const newSeed=()=>1+Math.floor(Math.random()*99999);
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const isShow=g=>!!(P[g]&&P[g].show);
@@ -754,7 +756,7 @@ function renderG(){
   stripG($('g-s2'),$('g-l2'),7,st,t===0);
   $('g-title').innerHTML=t===0?'初始盘面 <small>第 1–3 区、第 7–9 区</small>':`推演第 ${t} 轮${t===last?'（最终）':''} <small>第 1–3 区、第 7–9 区</small>`;
   $('g-gen').textContent=`现在显示第 ${t} 轮。整个盘面推演 ${last} 轮后不再变化。`;
-  $('g-ans').innerHTML=[p.m.a,p.m.b].map((k,j)=>`<figure><figcaption>第 ${k} 区</figcaption><div class="ga" data-j="${j}">${o.a.slice(j*150,j*150+150).map((x,q)=>`<button data-q="${j*150+q}" class="${x?'y':''}" aria-pressed="${!!x}" aria-label="第 ${k} 区第${(q/10|0)+1}行第${q%10+1}列"></button>`).join('')}</div></figure>`).join('');
+  $('g-ans').innerHTML=[p.m.a,p.m.b].map((k,j)=>`<figure><figcaption>第 ${k} 区</figcaption><div class="ga" data-j="${j}">${o.a.slice(j*150,j*150+150).map((x,q)=>`<button data-q="${j*150+q}" class="${x?'y':''}${gErr[j*150+q]===1?' xw':gErr[j*150+q]===2?' xm':''}" aria-pressed="${!!x}" aria-label="第 ${k} 区第${(q/10|0)+1}行第${q%10+1}列"></button>`).join('')}</div></figure>`).join('');
   $('g-wrong').textContent=o.wr;
   if(o.done)msg('shengming',`全部正确！用时 ${fmt(o.el)}，答错 ${o.wr} 次。`,'win');
   common('shengming');save();
@@ -762,16 +764,17 @@ function renderG(){
 $('g-ans').addEventListener('click',ev=>{
   const bt=ev.target.closest('button');if(!bt)return;const o=S.g.shengming,q=+bt.dataset.q;
   H.shengming.push(o.a.slice());if(H.shengming.length>300)H.shengming.shift();
-  o.a[q]^=1;if(!o.done)msg('shengming','');renderG();
+  o.a[q]^=1;delete gErr[q];if(!o.done)msg('shengming','');renderG();
 });
-$('g-undo').addEventListener('click',()=>{const a=H.shengming.pop();if(a){S.g.shengming.a=a;if(!S.g.shengming.done)msg('shengming','');renderG()}});
-$('g-reset').addEventListener('click',()=>{const o=S.g.shengming;o.a=new Array(300).fill(0);o.el=0;o.wr=0;o.done=false;H.shengming=[];msg('shengming','');renderG()});
+$('g-undo').addEventListener('click',()=>{gErr={};const a=H.shengming.pop();if(a){S.g.shengming.a=a;if(!S.g.shengming.done)msg('shengming','');renderG()}});
+$('g-reset').addEventListener('click',()=>{gErr={};const o=S.g.shengming;o.a=new Array(300).fill(0);o.el=0;o.wr=0;o.done=false;H.shengming=[];msg('shengming','');renderG()});
 $('g-check').addEventListener('click',()=>{
   const p=P.shengming,o=S.g.shengming;if(o.done){renderG();return}
   const bad=[0,1].map(j=>{let n=0;for(let q=j*150;q<j*150+150;q++)if(o.a[q]!==p.ans[q])n++;return n});
   if(!bad[0]&&!bad[1]){o.done=true;renderG();return}
-  o.wr++;
-  msg('shengming',[p.m.a,p.m.b].map((k,j)=>bad[j]?`第 ${k} 区有 ${bad[j]} 格不对`:`第 ${k} 区全对`).join('，')+'。','warn');renderG();
+  o.wr++;gErr={};let nx=0,nm=0;
+  for(let q=0;q<300;q++)if(o.a[q]!==p.ans[q]){if(o.a[q]){gErr[q]=1;nx++}else{gErr[q]=2;nm++}}
+  msg('shengming',[p.m.a,p.m.b].map((k,j)=>bad[j]?`第 ${k} 区有 ${bad[j]} 格不对`:`第 ${k} 区全对`).join('，')+`。已在答案上标出：红框 ${nx} 格是不该标黄的，红虚线 ${nm} 格是漏标的。`,'warn');renderG();
 });
 const simGo=t=>{simT=Math.max(0,Math.min(t,P.shengming.h.hist.length-1));renderG()};
 $('g-t0').addEventListener('click',()=>simGo(0));
@@ -792,7 +795,7 @@ function load(g,lvl,seed){
   S.g[g]=fresh(g,lvl,seed);
   if(g==='shuzi')selF=-1;
   if(g==='saolei'){selL=-1;hov=-1}
-  if(g==='shengming')simT=0;
+  if(g==='shengming'){simT=0;gErr={}}
   msg(g,'');RENDER[g]();
 }
 for(const g of GAMES){

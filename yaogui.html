@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="药柜开关">
+<title>药柜开关 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的药柜开关谜题：点药名开关抽屉，让打开的抽屉里的药材正好配成药方。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 药柜 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.cab{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;width:100%;max-width:640px;padding:6px;border-radius:12px;background:var(--line);container-type:inline-size}
+.dw{display:grid;grid-template-rows:1fr 1fr;border-radius:6px;background:var(--cell);border:1px solid var(--line);color:var(--ink);transition:transform .15s,box-shadow .15s,background .15s;position:relative}
+.dw.open{background:var(--wood);border-color:var(--wood);color:#fff;transform:translateY(-3px);box-shadow:0 4px 0 rgba(0,0,0,.35),0 6px 10px rgba(0,0,0,.18)}
+.dw.open::after{content:"";position:absolute;left:30%;right:30%;bottom:-1px;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}
+.hn{min-height:40px;border:0;background:none;color:inherit;padding:0 1px;cursor:pointer;font-weight:700;font-size:13px;font-size:min(18px,calc(100cqw / var(--n) * .3));line-height:1.1;white-space:nowrap;overflow:hidden}
+.hn+.hn{border-top:1px dashed rgba(127,127,127,.45)}
+.hn.on{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.dw:not(.open) .hn.on{color:var(--acc)}
+.dw.open .hn.on{color:#fff6b0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);width:100%;max-width:640px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;background:var(--cell);border:1px solid var(--line)}
+.legend i.o{background:var(--wood);border-color:var(--wood)}
+.legend i.g{background:var(--ok);border-color:var(--green)}
+.legend i.r{background:var(--bad);border-color:var(--red)}
+/* 药名按钮 + 药方 */
+.hb{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;width:100%;max-width:640px}
+.hb button{position:relative;min-height:56px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:4px 2px;line-height:1.2;display:block;text-align:center}
+.hb button b{display:block;font-size:17px}
+.hb button span{display:block;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.hb button.eq{background:var(--ok);border-color:var(--green)}
+.hb button.eq span{color:var(--green);font-weight:700}
+.hb button.ne{background:var(--bad);border-color:var(--red)}
+.hb button.ne span{color:var(--red);font-weight:700}
+.hb button.on{box-shadow:0 0 0 3px var(--acc)}
+.hb button.on::before{content:"已点";position:absolute;top:-8px;right:-4px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;line-height:1;padding:3px 5px;border-radius:8px}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*,.legend>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>药柜开关</h1>
+  <p>每个抽屉里装着两种药材。点一个药名，所有装着它的抽屉一起开关。想办法让打开的抽屉正好凑成药方。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-yaogui">
+    <div class="stage">
+      <p class="ttl">药柜 <small>深色凸起的是打开的抽屉；点抽屉上的药名也算点这个药</small></p>
+      <div id="y-cab" class="cab" aria-label="药柜"></div>
+      <div class="legend"><span><i></i>关着</span><span><i class="o"></i>打开</span><span><i class="g"></i>数量对上</span><span><i class="r"></i>多了</span><span><i></i>还不够</span></div>
+      <p class="ttl">药方与药名 <small>每格写着"要几个 / 现在几个"，点一下就切换这个药</small></p>
+      <div id="y-herbs" class="hb" aria-label="药名按钮"></div>
+    </div>
+    <aside class="side">
+      <h2>药柜开关</h2>
+      <ol class="rules">
+        <li>药柜里每个抽屉都装着两种不同的药材，抽屉上写着这两种药名。有些抽屉一开始就是开着的（深色凸起）。</li>
+        <li>点一个药名，所有装着这种药的抽屉都会切换一次：开着的关上，关着的打开。</li>
+        <li>药方写着每种药要几个。目标：让<b>打开的抽屉</b>里各种药的数量，正好等于药方。药方上写 0 的药，打开的抽屉里一个都不能有。</li>
+        <li>所有药都对上（全部变绿）就自动过关。</li>
+      </ol>
+      <p class="hint">药名可以在下方按钮上点，也可以直接点抽屉上的字，效果一样。再点一次就撤回这一下。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：点两次等于没点，顺序也无关</h3>
+<p>同一个药点两次，抽屉开了又关，回到原样。先点谁后点谁，结果也一样。所以每个药名只有两种选择：<b>点</b>或<b>不点</b>。整道题就是"挑出该点的那几个药名"。</p>
+<h3>第 2 步：一个抽屉只看它的两个药</h3>
+<p>抽屉上的两个药：</p>
+<ul><li><b>恰好点了其中一个</b> → 抽屉翻转一次（开变关、关变开）。</li>
+<li><b>两个都点</b>或<b>都没点</b> → 抽屉保持原样。</li></ul>
+<p>这和"开关灯"一模一样：每个抽屉是一盏灯，每个药名是一个开关，一个开关同时控制好几盏灯。</p>
+<p>顺带一个结论：把<b>所有</b>药名都点一遍，每个抽屉被翻两次，等于什么都没变。所以答案总是成对出现（一组点法和"反过来"的那组效果相同），你可以放心地先假定某个药<b>不点</b>，再往下推。</p>
+<h3>第 3 步：先想清楚"最后哪些抽屉要开着"</h3>
+<ul><li><b>药方写 0 的药</b>最好处理：装着它的抽屉最后必须<b>全关</b>。如果现在有这种药的抽屉开着，就知道它必须被翻过来。</li>
+<li>反过来，药方要的数量<b>等于</b>它出现的抽屉数，这些抽屉就必须<b>全开</b>。</li>
+<li>只出现在一个抽屉里的药，药方是 1 就开、是 0 就关，一眼定。</li>
+<li>每确定一个抽屉的开关，就把它的两个药在药方里"记账"，别的药就更好判断了。</li></ul>
+<h3>第 4 步：从"开关结果"反推点不点</h3>
+<p>某个抽屉最后要和现在不一样 → 它的两个药<b>一个点、一个不点</b>；要和现在一样 → 两个药<b>同点或同不点</b>。</p>
+<p>先假定一个药不点，沿着抽屉一个接一个传下去，就能把相连的药全部定下来。如果推出矛盾，说明前面某个抽屉的开关判断错了，回头改。</p>
+<h3>第 5 步：数量对不上时用奇偶性</h3>
+<p>一种药出现在 m 个抽屉里，药方要 n 个，就要从这 m 个里挑 n 个打开。点不点它，会让这 m 个抽屉的"翻不翻"整体反过来，所以经常可以比较"点它"和"不点它"哪种更接近 n。</p>
+<h3>小例子（2×2）</h3>
+<p class="eg">┌──────────┬──────────┐
+│A 薄荷 甘草│B 甘草 陈皮│
+│   【开】  │    关     │
+├──────────┼──────────┤
+│D 当归 薄荷│C 陈皮 当归│
+│   【开】  │    关     │
+└──────────┴──────────┘
+药方：薄荷 0、甘草 1、陈皮 2、当归 1</p>
+<ol><li>薄荷要 0 个，而 A、D 都装着薄荷 → A、D 最后必须关。它们现在开着，所以都要翻。</li>
+<li>陈皮要 2 个，陈皮只在 B、C 里 → B、C 最后都要开。它们现在关着，所以也都要翻。</li>
+<li>四个抽屉都要翻：每个抽屉的两个药都得"一个点、一个不点"。</li>
+<li>假定薄荷不点 → A 要翻，甘草点 → B 要翻，陈皮不点 → C 要翻，当归点 → D 要翻，薄荷不点 ✓ 没有矛盾。</li>
+<li>答案：点<b>甘草</b>和<b>当归</b>。最后开着 B、C：甘草 1、陈皮 2、当归 1，正好是药方。（点薄荷和陈皮也行，就是"反过来"的那组。）</li></ol>
+<h3>小技巧</h3>
+<ul><li>下方每个药名按钮都写着"要几个 / 现在几个"：绿色是对上了，红色是多了，白色是还不够。</li>
+<li>点过的药名会标"已点"，抽屉上对应的字也会加下划线，方便你看清自己点了哪些。</li></ul>
+</details>
+      <div class="row">
+        <select id="y-lvl" aria-label="题目"><option value="1">随机 4×4（8 种药）</option><option value="2">随机 6×6（14 种药）</option><option value="3">随机 8×8（20 种药）</option></select>
+        <button class="btn pri" id="y-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="y-undo">撤销</button>
+        <button class="btn" id="y-reset">重来</button>
+        <button class="btn" id="y-check">检查</button>
+        <button class="btn" id="y-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="y-time">0:00</b></span><span>对上 <b id="y-ok">0/0</b></span><span>题号 <b id="y-code"></b></span></p>
+      <p id="y-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 G2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+</main>
+
+<footer class="band">
+  <p>随机题保证有解，并且满足药方的"最后开着的抽屉"只有一种；不过点法总有两组（一组和它"全部反过来"的那组效果相同），两种都算对。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+/*CORE-START*/
+var HERBS=['猪苓','白芷','赤芍','荆芥','知母','桃仁','苍耳','木瓜','升麻','百部','葛根','菘蓝','薄荷','冬葵','茯苓','当归','羌活','柴胡','白术','苏叶','紫菀','龙葵','地黄','蒲黄','冬青','白前','槐米','石膏','泽泻','牛黄','落葵','景天','花椒','虎杖','党参','钩藤','甘草','丹参'];
+var TIERS={1:{n:4,k:8},2:{n:6,k:14},3:{n:8,k:20}};
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+// 抽屉配对：每种药出现次数尽量平均，抽屉内两药不同，尽量不重复组合
+function makeDrawers(r,D,K){
+  for(var tries=0;tries<200;tries++){
+    var s=[],i;for(i=0;i<2*D;i++)s.push(i%K);shuffle(r,s);
+    var seen={},ok=true,dr=[];
+    for(var d=0;d<D&&ok;d++){
+      var p=2*d,good=false;
+      for(var t=0;t<80;t++){
+        var a=s[p],b=s[p+1],key=a<b?a+','+b:b+','+a;
+        if(a!==b&&(!seen[key]||t>60)){seen[key]=1;dr.push([a,b]);good=true;break}
+        var rest=2*D-(p+1);if(rest<=1)break;
+        var j=p+1+ri(r,rest),tm=s[p+1];s[p+1]=s[j];s[j]=tm;
+      }
+      if(!good)ok=false;
+    }
+    if(ok)return dr;
+  }
+  return null;
+}
+function openState(P,x){var o=[];for(var d=0;d<P.dr.length;d++)o.push(P.init[d]^x[P.dr[d][0]]^x[P.dr[d][1]]);return o}
+function counts(P,open){var c=[],h,d;for(h=0;h<P.k;h++)c.push(0);for(d=0;d<open.length;d++)if(open[d]){c[P.dr[d][0]]++;c[P.dr[d][1]]++}return c}
+function solved(P,x){var c=counts(P,openState(P,x));for(var h=0;h<P.k;h++)if(c[h]!==P.need[h])return false;return true}
+// 求解：数满足药方的最终开柜状态有几种（最多数到 lim）。每个连通块固定一个药不点，消掉"全反"对称。
+function countSolutions(P,lim){
+  var K=P.k,D=P.dr.length,inc=[],h,d,i;
+  for(h=0;h<K;h++)inc.push([]);
+  for(d=0;d<D;d++){inc[P.dr[d][0]].push(d);inc[P.dr[d][1]].push(d)}
+  var order=[],first=[],vis=[];for(h=0;h<K;h++){vis.push(false);first.push(false)}
+  for(h=0;h<K;h++)if(!vis[h]){vis[h]=true;first[h]=true;var q=[h];while(q.length){var u=q.shift();order.push(u);for(i=0;i<inc[u].length;i++){var e=P.dr[inc[u][i]],v=e[0]===u?e[1]:e[0];if(!vis[v]){vis[v]=true;q.push(v)}}}}
+  var x=[],cur=[],rem=[];for(h=0;h<K;h++){x.push(-1);cur.push(0);rem.push(inc[h].length)}
+  var found=0,sols=[];
+  function feasible(hs){for(var j=0;j<hs.length;j++){var g=hs[j];if(cur[g]>P.need[g]||cur[g]+rem[g]<P.need[g])return false}return true}
+  function rec(pos){
+    if(found>=lim)return;
+    if(pos===K){found++;sols.push(x.slice());return}
+    var u=order[pos],vals=first[u]?[0]:[0,1];
+    for(var vi=0;vi<vals.length;vi++){
+      x[u]=vals[vi];var done=[],touched=[u];
+      for(var j=0;j<inc[u].length;j++){var dd=inc[u][j],e=P.dr[dd],o=e[0]===u?e[1]:e[0];
+        if(x[o]>=0){done.push(dd);var op=P.init[dd]^x[e[0]]^x[e[1]];rem[e[0]]--;rem[e[1]]--;if(op){cur[e[0]]++;cur[e[1]]++}touched.push(o)}}
+      if(feasible(touched))rec(pos+1);
+      for(j=0;j<done.length;j++){var e2=P.dr[done[j]],op2=P.init[done[j]]^x[e2[0]]^x[e2[1]];rem[e2[0]]++;rem[e2[1]]++;if(op2){cur[e2[0]]--;cur[e2[1]]--}}
+      x[u]=-1;
+    }
+  }
+  rec(0);
+  return {count:found,sols:sols};
+}
+function generate(tier,seed){
+  var T=TIERS[tier],r=rng(seed*7+tier),N=T.n,K=T.k,D=N*N;
+  for(var att=0;att<500;att++){
+    var names=shuffle(r,HERBS.slice()).slice(0,K);
+    var dr=makeDrawers(r,D,K);if(!dr)continue;
+    var init=[],d,h;for(d=0;d<D;d++)init.push(r()<0.32?1:0);
+    var ans=[];for(h=0;h<K;h++)ans.push(r()<0.4?1:0);
+    var nc=0;for(h=0;h<K;h++)nc+=ans[h];if(nc<2||nc>K-2)continue;
+    var P={tier:tier,seed:seed,n:N,k:K,names:names,dr:dr,init:init};
+    var fin=openState(P,ans),nf=0,ch=0;for(d=0;d<D;d++){nf+=fin[d];ch+=fin[d]!==init[d]?1:0}
+    if(nf<2||ch<Math.max(3,D/5))continue;
+    P.need=counts(P,fin);
+    var zero=[];for(h=0;h<K;h++)zero.push(0);
+    if(solved(P,zero))continue;
+    if(countSolutions(P,2).count!==1)continue;
+    P.ans=ans;P.attempts=att+1;
+    return P;
+  }
+  return null;
+}
+/*CORE-END*/
+if(typeof document==='undefined'){if(typeof module!=='undefined')module.exports={generate:generate,solved:solved,countSolutions:countSolutions,openState:openState,counts:counts,TIERS:TIERS};return}
+
+var $=function(id){return document.getElementById(id)};
+var KEY='yaogui-v1',P=null,S=null,cabEls=[],herbEls=[];
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'G'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('y-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function curX(){var x=[],h;for(h=0;h<P.k;h++)x.push(0);for(var i=0;i<S.clicks.length;i++)x[S.clicks[i]]^=1;return x}
+function build(){
+  var cab=$('y-cab'),hb=$('y-herbs'),d,h;
+  cab.style.setProperty('--n',P.n);cab.innerHTML='';hb.innerHTML='';cabEls=[];herbEls=[];
+  for(d=0;d<P.dr.length;d++){
+    var dv=document.createElement('div');dv.className='dw';
+    for(var s=0;s<2;s++){var b=document.createElement('button');b.type='button';b.className='hn';b.setAttribute('data-h',P.dr[d][s]);b.textContent=P.names[P.dr[d][s]];dv.appendChild(b)}
+    cab.appendChild(dv);cabEls.push(dv);
+  }
+  for(h=0;h<P.k;h++){
+    var bt=document.createElement('button');bt.type='button';bt.setAttribute('data-h',h);
+    bt.innerHTML='<b></b><span></span>';bt.firstChild.textContent=P.names[h];
+    hb.appendChild(bt);herbEls.push(bt);
+  }
+  $('y-code').textContent=codeOf();$('y-lvl').value=String(P.tier);
+}
+function render(){
+  var x=curX(),open=openState(P,x),c=counts(P,open),ok=0,d,h;
+  for(d=0;d<open.length;d++){
+    cabEls[d].className='dw'+(open[d]?' open':'');
+    var bs=cabEls[d].childNodes;
+    for(var s=0;s<2;s++)bs[s].className='hn'+(x[P.dr[d][s]]?' on':'');
+    cabEls[d].setAttribute('aria-label',P.names[P.dr[d][0]]+'、'+P.names[P.dr[d][1]]+(open[d]?'，开着':'，关着'));
+  }
+  for(h=0;h<P.k;h++){
+    var eq=c[h]===P.need[h];if(eq)ok++;
+    herbEls[h].className=(eq?'eq':(c[h]>P.need[h]?'ne':''))+(x[h]?' on':'');
+    herbEls[h].lastChild.textContent='要 '+P.need[h]+' / 现 '+c[h];
+    herbEls[h].setAttribute('aria-pressed',x[h]?'true':'false');
+  }
+  $('y-ok').textContent=ok+'/'+P.k;
+  $('y-time').textContent=fmt(S.t);
+  return ok===P.k;
+}
+function afterChange(){
+  var win=render();
+  if(win&&!S.done){S.done=true;msg('完成！全部药材都对上了，用时 '+fmt(S.t)+'，点了 '+countOn()+' 种药。','win')}
+  else if(!win&&S.done){S.done=false;msg('')}
+  save();
+}
+function countOn(){var x=curX(),n=0;for(var h=0;h<x.length;h++)n+=x[h];return n}
+function load(tier,seed,state){
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;S=state||{tier:tier,seed:seed,clicks:[],t:0,done:false};S.tier=tier;S.seed=seed;
+  build();var win=render();
+  if(S.done&&win)msg('这道题已经完成了，用时 '+fmt(S.t)+'。点「新题」换一道。','win');else{S.done=false;msg('')}
+  save();return true;
+}
+function press(h){
+  if(!P||isNaN(h))return;
+  S.clicks.push(h);afterChange();
+}
+$('y-cab').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!t.getAttribute('data-h'))t=t.parentNode;if(t&&t!==this)press(+t.getAttribute('data-h'))});
+$('y-herbs').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!t.getAttribute('data-h'))t=t.parentNode;if(t&&t!==this)press(+t.getAttribute('data-h'))});
+$('y-new').addEventListener('click',function(){load(+$('y-lvl').value,newSeed())});
+$('y-lvl').addEventListener('change',function(){load(+$('y-lvl').value,newSeed())});
+$('y-undo').addEventListener('click',function(){if(!S.clicks.length){msg('没有可以撤销的操作。');return}S.clicks.pop();msg('');afterChange()});
+$('y-reset').addEventListener('click',function(){S.clicks=[];S.done=false;msg('已回到开局状态（计时继续）。');afterChange()});
+$('y-check').addEventListener('click',function(){
+  var x=curX();
+  if(solved(P,x)){afterChange();msg('完成！全部药材都对上了。','win');return}
+  var c=counts(P,openState(P,x)),more=0,less=0;
+  for(var h=0;h<P.k;h++){if(c[h]>P.need[h])more++;else if(c[h]<P.need[h])less++}
+  msg('还没对上：'+more+' 种药多了，'+less+' 种药少了。','warn');
+});
+$('y-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=$('code-in').value.replace(/\s+/g,'').toUpperCase().match(/^G([123])-(\d{1,6})$/),out=$('code-msg');
+  if(!m||+m[2]<1){out.textContent='题号格式不对，应类似 G2-48213。';return}
+  if(load(+m[1],+m[2]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('y-time').textContent=fmt(S.t);
+  if(S.t%5===0)save();
+}
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1&&Object.prototype.toString.call(saved.clicks)==='[object Array]';
+if(okSaved){var kk=TIERS[saved.tier].k;for(var i=0;i<saved.clicks.length;i++){var v=saved.clicks[i];if(typeof v!=='number'||v<0||v>=kk||v!==Math.floor(v)){okSaved=false;break}}}
+if(okSaved){saved.t=+saved.t||0;saved.done=!!saved.done;load(saved.tier,saved.seed,saved)}
+else load(1,newSeed());
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

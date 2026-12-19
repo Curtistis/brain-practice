@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="转盘约数">
+<title>转盘约数 · 脑力谜题练习场</title>
+<meta name="description" content="六圈数字各按自己的方向和速度转动，推算哪个时刻、哪一列的 6 个数有大于 1 的公约数。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding:clamp(1px,1vw,2px)){.band{padding-top:clamp(20px,3vw,40px);padding-bottom:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:14px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn[disabled]{opacity:.45;cursor:default}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:block;margin:4px 0;font-size:13px;overflow-x:auto}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 转盘 */
+.zhead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.zview{margin:0;font-weight:700;font-size:16px}
+.zview.pv{color:var(--acc)}
+.zsub{margin:0;font-size:13px;color:var(--mut)}
+.zboard{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%}
+.zchunk{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
+.zg{display:grid;grid-template-columns:52px repeat(var(--k),minmax(38px,1fr));min-width:calc(52px + var(--k) * 38px)}
+.zg .lb{position:-webkit-sticky;position:sticky;left:0;z-index:2;background:var(--card);border-right:2px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;line-height:1.2;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px;color:var(--mut);min-height:44px}
+.zg .lb b{color:var(--ink);font-size:16px;line-height:1.1}
+.zg .lb.l b{color:var(--blue)}
+.zg .lb.r b{color:var(--acc)}
+.zg .lb.c0{font-size:11px}
+.zg button{border:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:var(--cell);color:var(--ink);padding:0;min-height:44px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;font:700 15px/1.1 "Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+.zg button i{font:400 9px/1 system-ui,sans-serif;font-style:normal;color:var(--mut);margin-bottom:2px}
+.zg button.h{background:var(--card);color:var(--red);font-size:14px;min-height:36px}
+.zg button.s{background:var(--sel);box-shadow:inset 2px 0 var(--acc),inset -2px 0 var(--acc)}
+.zg button.h.s{box-shadow:inset 2px 0 var(--acc),inset -2px 0 var(--acc),inset 0 3px var(--acc)}
+.zg button.w{background:var(--ok);box-shadow:inset 2px 0 var(--green),inset -2px 0 var(--green)}
+.zctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
+.zctl label{font-weight:700;display:flex;gap:6px;align-items:center}
+.zctl .sp{flex:1 1 0}
+@supports not (gap:1px){.row>*,.stat>*,.code>*,.zctl>*,.zhead>*{margin:4px}.zboard>*{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>转盘约数</h1>
+  <p>六圈数字各自按方向和速度转动。推算在哪一秒、哪一列，上下 6 个数会有大于 1 的公约数。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-zp">
+    <div class="stage">
+      <div class="zhead">
+        <p class="zview" id="z-view">正在显示：0 秒时的盘面（开始时）</p>
+        <p class="zsub" id="z-sub">红色列号是固定的屏幕位置；格子里的小字是这格自己的编号，会跟着转。</p>
+      </div>
+      <div class="zboard" id="z-board" aria-label="数字转盘"></div>
+      <div class="zctl">
+        <label for="z-t">时刻 <select id="z-t"></select></label>
+        <label for="z-c">列号 <select id="z-c"></select></label>
+        <button class="btn pri" id="z-submit" type="button">提交</button>
+        <span class="sp"></span>
+        <button class="btn" id="z-pv" type="button">预览这个时刻</button>
+        <button class="btn" id="z-pv0" type="button">回到 0 秒</button>
+      </div>
+    </div>
+    <aside class="side">
+      <h2>转盘约数</h2>
+      <ol class="rules">
+        <li>盘面有 6 行，每行是首尾相连的一圈：第 <span class="zn">60</span> 格的右边接回第 1 格。每格写着一个整数。</li>
+        <li>上方红色的列号 1–<span class="zn">60</span> 是<b>固定的屏幕位置</b>，不会动；数字格子会动。</li>
+        <li>各行同时开始转：第 1 行向右 2 格/秒，第 2 行向右 0.5 格/秒，第 3 行向左 1 格/秒，第 4 行向左 1.5 格/秒，第 5 行向右 1 格/秒，第 6 行向左 0.5 格/秒（每行左边也标着箭头和速度）。</li>
+        <li>0.5、1.5 格/秒的行在<b>奇数秒</b>时停在两格中间（错开半格），上下对不齐，不算一列。只有<b>偶数秒</b>（0、2、4 …）时，所有行都正好落在整格上，这时每个列号上方才有整整齐齐的 6 个数。</li>
+        <li>转满 <span class="zT">120</span> 秒，每一行都回到开始的样子，之后完全重复。所以只需要看 0–<span class="zT1">118</span> 秒里的偶数秒。</li>
+        <li>任务：找出那个时刻和列号，使这一列的 6 个数有大于 1 的公约数（都是 2 的倍数，或都是 3 的倍数……）。整个循环里只有一处满足。</li>
+        <li>在下方选好时刻和列号（也可以直接点盘面上的某一列），按「提交」。</li>
+      </ol>
+      <p class="hint">「预览这个时刻」可以看到任意时刻的盘面，算作提示，会计数。挑战一下：只看 0 秒的盘面，全靠推算。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：会算"某一秒，某一列上是哪一格"</h3>
+<p>向右走速度记为正，向左记为负。一圈有 n 格，速度 v 的行在 t 秒时整体移动了 v×t 格。于是：</p>
+<p><b>t 秒时，第 j 列上显示的是这一行原来的第 (j − v×t) 格</b>，结果不在 1–n 之间就加减 n（取模）。</p>
+<p>例：一圈 60 格，第 3 行向左 1 格/秒（v = −1），t = 10 秒时第 5 列上是原来的第 5 + 10 = 15 格。第 1 行向右 2 格/秒，t = 10 秒时第 5 列上是第 5 − 20 = −15，加 60 得第 45 格。</p>
+<h3>第 2 步：只有偶数秒算数</h3>
+<p>0.5×t 和 1.5×t 要是整数，t 必须是偶数，所以只看 0、2、4 … 秒。再看周期：第 2、6 行每秒 0.5 格，转一圈 n 格要 2n 秒；第 1、3、4、5 行在 2n 秒里分别走了 4n、2n、3n、2n 格，也都正好是整圈。所以 2n 秒后全体复原（60 格一圈就是 120 秒），只需检查一个周期，再往后都是重复。</p>
+<h3>第 3 步：从"同一个小质数"下手</h3>
+<p>6 个数的公约数大于 1，就一定有一个<b>质数</b>同时整除这 6 个数。从小质数挨个试：</p>
+<ol>
+<li><b>先试 2</b>：把每一行的偶数格圈出来（个位是 0、2、4、6、8）。</li>
+<li>挑偶数最少的那一行当"领头行"。答案那一列一定包含领头行的某个偶数格，所以只要跟着这几个格子走。</li>
+<li>对领头行的每个偶数格，算出它在每个偶数秒走到了哪一列，再用第 1 步的公式查其他 5 行在那一列上的数，看是不是都是偶数。一行不是就立刻放弃。</li>
+<li>2 不行，再试 3（各位数字之和是 3 的倍数）、5（个位 0 或 5）、7、11、13……做法一样。越大的质数，倍数越少，排除得越快。</li>
+</ol>
+<h3>第 4 步：用相对速度化简</h3>
+<p>以领头行为参照：另一行相对它的速度是"两行速度之差"。比如第 3 行（−1）和第 5 行（+1）相对速度是 2 格/秒，两行的某两格要排进同一列，它们原来的距离必须等于 2×t（取模）。先两行两行地配对，能同时对上的时刻很少，再拿剩下的行去核对，工作量会小很多。</p>
+<h3>小例子：3 行 × 6 格</h3>
+<p>第 A 行向右 1 格/秒，第 B 行向左 1 格/秒，第 C 行向右 0.5 格/秒。C 行要 12 秒才转一圈，所以只看 0、2、4、6、8、10 秒。0 秒盘面（第 1–6 格）：</p>
+<span class="eg">A →1  ：93 57 32 51 75 80
+B ←1  ：93 45 52 27 80 75
+C →0.5：79 34 73 89 23 37</span>
+<p>C 行除了 34 全是质数，A、B 行里又没有这些质数；34 = 2×17，而 B 行没有 17 的倍数。所以只可能是"都是偶数"。C 行只有第 2 格（34）是偶数，就让它领头：t 秒时它在第 2 + t/2 列；这一列上 A 行是第 (列 − t) 格，B 行是第 (列 + t) 格（都按 6 取模）。</p>
+<span class="eg">t=0 ：第2列  A第2格=57 ✗
+t=2 ：第3列  A第1格=93 ✗
+t=4 ：第4列  A第6格=80 ✓ B第2格=45 ✗
+t=6 ：第5列  A第5格=75 ✗
+t=8 ：第6列  A第4格=51 ✗
+t=10：第1列  A第3格=32 ✓ B第5格=80 ✓</span>
+<p>答案：<b>10 秒、第 1 列</b>，这一列是 32、80、34，公约数 2。整个过程只算了 6 个时刻，而不是 6×6 = 36 个格位。</p>
+<h3>小技巧</h3>
+<ul>
+<li>A、B 两行相对速度是 2，每过 2 秒它们彼此错开 4 格；A 行每 6 秒、C 行每 12 秒复原，可以用来检查自己算的位置对不对。</li>
+<li>拿不准时用一次「预览」核对自己的推算，比直接猜更划算。</li>
+</ul>
+      </details>
+      <div class="row">
+        <select id="z-lvl" aria-label="选择题目">
+          <option value="1">随机 · 简单（12 格一圈）</option>
+          <option value="2">随机 · 中等（30 格一圈）</option>
+          <option value="3">随机 · 标准（60 格一圈）</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="btn pri" id="z-new" type="button">新题</button>
+        <button class="btn" id="z-undo" type="button">撤销</button>
+        <button class="btn" id="z-reset" type="button">重来</button>
+        <button class="btn" id="z-copy" type="button">复制题号</button>
+      </div>
+      <div class="stat">
+        <span>用时 <b id="z-time">0:00</b></span>
+        <span>提交 <b id="z-att">0</b> 次</span>
+        <span>预览 <b id="z-pvn">0</b> 次</span>
+        <span>题号 <b id="z-code">Z1-1</b></span>
+      </div>
+      <p class="msg" id="z-msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 Z3-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+</main>
+<footer class="band">
+  <p>三档的速度完全相同，只是一圈的格数不同：12 格一圈 24 秒复原，30 格一圈 60 秒复原，60 格一圈 120 秒复原。每道随机题都由程序穷举过整个循环，保证只有一处答案。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+function $(id){return document.getElementById(id)}
+var SPEEDS=[2,0.5,-1,-1.5,1,-0.5];
+var TIERS={1:{n:12,name:'简单'},2:{n:30,name:'中等'},3:{n:60,name:'标准'}};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gcd(a,b){while(b){var r=a%b;a=b;b=r}return a}
+function mod(a,n){return((a%n)+n)%n}
+function period(n){return 2*n}
+// original index of the cell shown at screen column j (0-based) of row r at even time t
+function srcIdx(r,j,t,n){return mod(j-SPEEDS[r]*t,n)}
+function colVals(g,j,t){var n=g[0].length,o=[];for(var r=0;r<6;r++)o.push(g[r][srcIdx(r,j,t,n)]);return o}
+function gcdArr(a){var x=0;for(var i=0;i<a.length;i++)x=gcd(x,a[i]);return x}
+function findAll(g){var n=g[0].length,T=period(n),res=[];for(var t=0;t<T;t+=2)for(var j=0;j<n;j++){var v=gcdArr(colVals(g,j,t));if(v>1)res.push([t,j,v])}return res}
+function generate(tier,seed){
+  var n=TIERS[tier].n,T=period(n),rnd=mulberry32(seed*7919+tier*104729+1);
+  function ri(a,b){return a+Math.floor(rnd()*(b-a+1))}
+  var g=[];for(var r=0;r<6;r++){g.push([]);for(var i=0;i<n;i++)g[r].push(ri(10,999))}
+  var t0=2*ri(1,T/2-1),j0=ri(0,n-1);
+  var P=[2,2,3,3,3,5,5,7,7,11,13],p=P[ri(0,P.length-1)];
+  var fixed={};
+  for(r=0;r<6;r++){var k=srcIdx(r,j0,t0,n);g[r][k]=p*ri(Math.ceil(10/p),Math.floor(999/p));fixed[r+','+k]=1}
+  for(var it=0;it<5000;it++){
+    var bad=findAll(g).filter(function(x){return!(x[0]===t0&&x[1]===j0)});
+    if(!bad.length)return{tier:tier,seed:seed,n:n,T:T,g:g,t:t0,j:j0,p:gcdArr(colVals(g,j0,t0)),iters:it};
+    for(var b=0;b<bad.length;b++){var x=bad[b],c=[];for(r=0;r<6;r++){var kk=srcIdx(r,x[1],x[0],n);if(!fixed[r+','+kk])c.push([r,kk])}
+      var pick=c[ri(0,c.length-1)];var v=gcdArr(colVals(g,x[1],x[0]));if(v===1)continue;
+      g[pick[0]][pick[1]]=ri(10,999)}
+  }
+  return null}
+var KEY='zhuanpan.v1',P=null,S=null,lastK=0;
+function newSeed(){return 10000+Math.floor(Math.random()*90000)}
+function codeOf(){return 'Z'+S.tier+'-'+S.seed}
+function fmt(s){var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x}
+function fresh(tier,seed){return{tier:tier,seed:seed,t:2,j:0,view:0,att:0,pv:0,el:0,done:false,hist:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('z-msg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+function load(tier,seed,keep){
+  var p=generate(tier,seed);if(!p)return false;
+  P=p;S=keep||fresh(tier,seed);
+  setupSelects();lastK=0;render();msg('');save();return true}
+function setupSelects(){
+  var n=P.n,T=P.T,a=[],i;
+  for(i=0;i<T;i+=2)a.push('<option value="'+i+'">'+i+' 秒</option>');
+  $('z-t').innerHTML=a.join('');a=[];
+  for(i=0;i<n;i++)a.push('<option value="'+i+'">第 '+(i+1)+' 列</option>');
+  $('z-c').innerHTML=a.join('');
+  $('z-lvl').value=String(S.tier);
+  var q=document.querySelectorAll('.zn');for(i=0;i<q.length;i++)q[i].textContent=n;
+  q=document.querySelectorAll('.zT');for(i=0;i<q.length;i++)q[i].textContent=T;
+  q=document.querySelectorAll('.zT1');for(i=0;i<q.length;i++)q[i].textContent=T-2;
+}
+function chunkK(){
+  var n=P.n,W=$('z-board').clientWidth||320,ds=[],k,i;
+  for(i=n;i>=1;i--)if(n%i===0)ds.push(i);
+  k=1;for(i=0;i<ds.length;i++){if(54+ds[i]*38<=W){k=ds[i];break}}
+  if(n/k>5)k=n;
+  return k}
+var ARW=['→','→','←','←','→','←'];
+function spd(v){v=Math.abs(v);return String(v)}
+function render(center){
+  var n=P.n,t=S.view,k=chunkK(),h=[],r,j,c0,win=S.done&&t===P.t,old=document.querySelector?document.querySelector('#z-board .zchunk'):null,sl=old?old.scrollLeft:0;
+  lastK=k;
+  for(c0=0;c0<n;c0+=k){
+    var g=['<div class="zchunk"><div class="zg" style="--k:'+k+'">'];
+    g.push('<div class="lb c0">列号</div>');
+    for(j=c0;j<c0+k;j++)g.push('<button type="button" class="h'+(j===S.j?(win?' w':' s'):'')+'" data-j="'+j+'" aria-label="选第 '+(j+1)+' 列">'+(j+1)+'</button>');
+    for(r=0;r<6;r++){
+      g.push('<div class="lb '+(SPEEDS[r]>0?'r':'l')+'">第'+(r+1)+'行<b>'+ARW[r]+spd(SPEEDS[r])+'</b></div>');
+      for(j=c0;j<c0+k;j++){var s=srcIdx(r,j,t,n);
+        g.push('<button type="button" data-j="'+j+'" class="'+(j===S.j?(win?'w':'s'):'')+'" aria-label="第'+(r+1)+'行 第'+(j+1)+'列 '+P.g[r][s]+'"><i>'+(s+1)+'</i>'+P.g[r][s]+'</button>')}
+    }
+    g.push('</div></div>');h.push(g.join(''));
+  }
+  $('z-board').innerHTML=h.join('');
+  var c1=document.querySelector?document.querySelector('#z-board .zchunk'):null;
+  $('z-sub').textContent=(k===n&&c1&&c1.scrollWidth>c1.clientWidth+2?'左右滑动盘面可看全部 '+n+' 列。':'')+'红色列号是固定的屏幕位置；格子里的小字是这格自己的编号，会跟着转。';
+  if(k===n&&document.querySelector){var ch=document.querySelector('#z-board .zchunk');if(ch){if(center){var cw=(ch.scrollWidth-52)/n;sl=Math.max(0,52+S.j*cw+cw/2-ch.clientWidth/2)}ch.scrollLeft=sl}}
+  var v=$('z-view');
+  v.textContent=t===0?'正在显示：0 秒时的盘面（开始时）':'正在显示：'+t+' 秒时的盘面（预览）';
+  v.className='zview'+(t===0?'':' pv');
+  if(S.done&&t===P.t)v.textContent='答案：'+t+' 秒时的盘面';
+  $('z-t').value=String(S.t);$('z-c').value=String(S.j);
+  $('z-time').textContent=fmt(S.el);$('z-att').textContent=S.att;$('z-pvn').textContent=S.pv;$('z-code').textContent=codeOf();
+  $('z-undo').disabled=!S.hist.length;
+  $('z-pv0').disabled=t===0;
+}
+function setSel(t,j,center){
+  if(t===S.t&&j===S.j)return;
+  S.hist.push([S.t,S.j]);if(S.hist.length>200)S.hist.shift();
+  S.t=t;S.j=j;render(center);save()}
+$('z-board').addEventListener('click',function(ev){
+  var b=ev.target;while(b&&b!==this&&!(b.getAttribute&&b.getAttribute('data-j')!==null))b=b.parentNode;
+  if(!b||b===this)return;setSel(S.t,+b.getAttribute('data-j'))});
+$('z-t').addEventListener('change',function(){setSel(+this.value,S.j)});
+$('z-c').addEventListener('change',function(){setSel(S.t,+this.value,true)});
+$('z-undo').addEventListener('click',function(){if(!S.hist.length)return;var x=S.hist.pop();S.t=x[0];S.j=x[1];render(true);save()});
+$('z-reset').addEventListener('click',function(){load(S.tier,S.seed);msg('已重来：计时、提交和预览次数清零。')});
+$('z-new').addEventListener('click',function(){load(+$('z-lvl').value,newSeed())});
+$('z-lvl').addEventListener('change',function(){load(+this.value,newSeed())});
+$('z-pv').addEventListener('click',function(){
+  if(S.t===S.view){msg('现在显示的就是 '+S.t+' 秒的盘面。');return}
+  if(S.t!==0&&!S.done)S.pv++;
+  S.view=S.t;render();save();
+  msg(S.t===0?'已回到 0 秒的盘面。':'已显示 '+S.t+' 秒时的盘面（提示 +1）。点「回到 0 秒」可返回。')});
+$('z-pv0').addEventListener('click',function(){S.view=0;render();save();msg('已回到 0 秒的盘面。')});
+$('z-submit').addEventListener('click',function(){
+  if(S.done){msg('这题已经完成：'+P.t+' 秒、第 '+(P.j+1)+' 列。点「新题」再来一道。','win');return}
+  var t=S.t,j=S.j,vals=colVals(P.g,j,t),g=gcdArr(vals);S.att++;
+  if(g>1){S.done=true;S.view=t;render();save();
+    msg('答对了！'+t+' 秒时第 '+(j+1)+' 列是 '+vals.join('、')+'，公约数 '+g+'。用时 '+fmt(S.el)+'，提交 '+S.att+' 次，预览 '+S.pv+' 次。','win');return}
+  render();save();
+  msg('不对：'+t+' 秒时第 '+(j+1)+' 列的 6 个数是 '+vals.join('、')+'，公约数是 1。','warn')});
+function copyText(c){
+  var ok=false;
+  try{var ta=document.createElement('textarea');ta.value=c;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-100px';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,c.length);ok=document.execCommand('copy');document.body.removeChild(ta)}catch(e){ok=false}
+  return ok}
+$('z-copy').addEventListener('click',function(){
+  var c=codeOf();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(c).then(function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},function(){msg(copyText(c)?'已复制题号 '+c+'。':'题号是 '+c+'，请手动复制。')})
+  }else msg(copyText(c)?'已复制题号 '+c+'，发给朋友后在页面底部载入。':'题号是 '+c+'，请手动复制。')});
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=$('code-in').value.replace(/\s+/g,'').toUpperCase().match(/^Z([123])-(\d{1,9})$/),out=$('code-msg');
+  if(!m||+m[2]<1){out.textContent='题号格式不对，应类似 Z3-48213。';return}
+  load(+m[1],+m[2]);out.textContent='已载入 '+codeOf()});
+var rt=0;
+window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){if(P&&chunkK()!==lastK)render()},150)});
+function tick(){if(!S||S.done||document.hidden)return;S.el++;$('z-time').textContent=fmt(S.el);if(S.el%5===0)save()}
+function valid(s){
+  if(!s||!(s.tier>=1&&s.tier<=3)||!(s.seed>0))return false;
+  var n=TIERS[s.tier].n;
+  if(!(s.t>=0&&s.t<2*n&&s.t%2===0)||!(s.j>=0&&s.j<n)||!(s.view>=0&&s.view<2*n&&s.view%2===0))return false;
+  s.att=s.att|0;s.pv=s.pv|0;s.el=s.el|0;s.done=!!s.done;if(!(s.hist instanceof Array))s.hist=[];
+  return true}
+var st=null;try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){st=null}
+var hm=(location.hash||'').replace('#','').toUpperCase().match(/^Z([123])-(\d{1,9})$/);
+if(hm&&+hm[2]>0&&!(st&&st.tier===+hm[1]&&st.seed===+hm[2]))st=null;
+if(!(valid(st)&&load(st.tier,st.seed,st))){if(hm&&+hm[2]>0)load(+hm[1],+hm[2]);else load(1,newSeed())}
+if(S.done)msg('这题已经完成：'+P.t+' 秒、第 '+(P.j+1)+' 列。点「新题」再来一道。','win');
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

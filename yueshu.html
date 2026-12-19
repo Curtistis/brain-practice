@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="约数连连看">
+<title>约数连连看 · 脑力谜题练习场</title>
+<meta name="description" content="连连看加最大公约数：把能连通的两个数配对约分，直到清空盘面。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d}}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+
+.ybw{width:100%;max-width:620px}
+.yb{position:relative;width:100%;height:0;border-radius:14px;background:#0d1a5c;box-shadow:inset 0 0 0 3px #3d6dff}
+.yb .t{position:absolute;display:block;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.yb .t span{position:absolute;left:6%;top:6%;right:6%;bottom:6%;display:block;border-radius:12%;background:#eef1fb;color:#0d1433;font-weight:800;box-shadow:inset 0 -3px 0 rgba(13,20,51,.22);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.yb .t span i{position:absolute;left:0;right:0;top:50%;margin-top:-.6em;line-height:1.2em;font-style:normal;text-align:center}
+.yb .t.sel span{background:#f4d34a;box-shadow:0 0 0 3px var(--acc)}
+.yb .t.hi span{box-shadow:0 0 0 3px var(--green);background:#c9f2db}
+.yb .t.bad span{background:#ffb4ab}
+.yb .t.chg span{background:#bcd0ff}
+.yb svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.yb polyline{fill:none;stroke:#ff4f3a;stroke-width:.12;stroke-linejoin:round;stroke-linecap:round}
+.cnt{font-size:14px;color:var(--mut);margin:0;text-align:center}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.25;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+@media(max-width:480px){.stage{padding:8px}}
+@supports not (display:grid){.game>*{margin-bottom:18px}}
+@supports not (gap:8px){.row>*,.stat>*,.code>*{margin:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>约数连连看</h1>
+  <p>连连看加上最大公约数：把两个能连通的数配成一对，相等就消掉，不等就各自除以最大公约数，变成 1 的数消失。目标是清空整个盘面。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game">
+    <div class="stage">
+      <div class="ybw"><div id="y-board" class="yb" aria-label="约数连连看盘面"></div></div>
+      <p class="cnt" id="y-cnt"></p>
+    </div>
+    <aside class="side">
+      <h2>约数连连看</h2>
+      <ol class="rules">
+        <li>先点一个数字方块选中它，再点另一个数字方块，尝试把这两个数配成一对。</li>
+        <li><b>两个数相等</b>：两块一起消失。</li>
+        <li><b>两个数不相等</b>：先求它们的最大公约数（两个数都能整除的最大的数），两个数各自除以它。除完等于 1 的方块消失，不等于 1 的变成新的数，留在原位。例如 12 和 18 的最大公约数是 6，配对后变成 2 和 3；4 和 12 配对后，4 消失、12 变成 3。</li>
+        <li>最大公约数是 1 的两个不同的数（比如 4 和 9）<b>不能配对</b>。</li>
+        <li><b>连通规则</b>（按常见的连连看规则设定）：两块之间要能画一条横平竖直的折线，<b>最多拐两个弯</b>，路上只能经过空格；折线可以绕到盘面外面一圈走。</li>
+        <li>反复配对，把所有方块都消掉就过关。</li>
+      </ol>
+      <p class="hint">配对成功时会短暂画出连线。卡住了可以点"提示"，它会标出一对现在能配、而且之后还能清空的方块；"检查"会告诉你当前局面还有没有解。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>先弄懂最大公约数</h3>
+<p>最大公约数（gcd）就是两个数都能整除的最大的数。最快的求法是<b>拆成质数相乘</b>：</p>
+<p><span class="eg">84 = 2×2×3×7
+90 = 2×3×3×5
+共同的部分 2×3 = 6 → gcd = 6</span></p>
+<p>所以 84 和 90 配对后变成 84÷6=14 和 90÷6=15。可以把每个方块想成"一袋质数"，配对就是把两袋里<b>相同的质数各拿掉一份</b>，袋子空了（等于 1）方块就消失。</p>
+<h3>第 1 步：先盘点每个质数</h3>
+<p>把盘面上所有数拆开，数一数每个质数一共出现几次（比如 4=2×2 算两个 2）。每次配对，两个数拿掉的质数是一样多的，所以<b>每个质数的总个数一定是偶数</b>，否则这道题不可能清空。更重要的是：如果某个质数只出现在一个方块里（例如盘面上只有一个数含 13），这个方块永远找不到搭档。</p>
+<h3>第 2 步：相等的一对、"整除"的一对最省事</h3>
+<ul><li>两个相等的数（如 53 和 53）一配就全没，不会产生新数，通常可以放心先做——前提是它们能连通。</li>
+<li>一个数整除另一个数（如 19 和 57）：小的消失，大的变成商（57→3）。这时要想好：<b>3 之后要跟谁配？</b>盘面上还有 3 或 9 吗？</li></ul>
+<h3>第 3 步：别把关键的数提前约掉</h3>
+<p>同一个质数被几个方块共享时，配对顺序会决定成败。看例子：盘面上有 4、16、16、64（都是 2 的次方）。</p>
+<p><span class="eg">错误顺序：16+16 相等先消 → 剩 4 和 64
+          4+64 → 4 消失，64 变 16 → 只剩一个 16，卡死
+正确顺序：64+16 → 16 消失，64 变 4
+          4+16 → 4 消失，16 变 4
+          4+4  → 相等，全部消失</span></p>
+<p>规律：<b>同一个质数的方块，先让"最大的"去吃掉一个，把大家变得一样大</b>，最后留出相等的一对收尾。看到一个数之后只剩一个能配的搭档时，要先确认那个搭档不会被别人抢走。</p>
+<h3>第 4 步：先清外圈，打通路线</h3>
+<p>能不能连通也会卡人。靠边的方块可以从盘面外绕过去，最容易连；被围在中间的方块，要先把挡路的邻居消掉。所以：</p>
+<ul><li>优先消掉<b>堵在路口</b>的方块，给中间的数开出通道。</li>
+<li>一个数如果只有一个可能的搭档，而它们之间被挡住了，就先去拆挡路的那一对。</li></ul>
+<h3>第 5 步：像求解器一样"先想好顺序"</h3>
+<p>这个页面的提示功能用的是电脑搜索：它试遍所有可行的配对顺序，遇到死局就退回去换一种。人脑可以学它的思路：</p>
+<ol><li>按质数把方块分成几组（共享质数的放一组，例如 7、7、196 和 4、16、16 通过 196=2×2×7×7 连成一组）。</li>
+<li>每组先在脑子里算出能清空的配对顺序。</li>
+<li>再看位置：哪些配对现在就能连通，哪些需要先清路，决定各组之间的先后。</li>
+<li>拿不准就先做"不会改变别人"的操作（相等对），最后处理会产生新数的配对。</li></ol>
+<p>走错了也没关系，"撤销"可以一步步退回去。</p>
+</details>
+      <div class="row">
+        <select id="y-lvl" aria-label="题目"><option value="0">改编题 8×8</option><option value="1">随机 小 6×6</option><option value="2">随机 中 8×8</option><option value="3">随机 大 8×10</option></select>
+        <button class="btn pri" id="y-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="y-undo">撤销</button>
+        <button class="btn" id="y-reset">重来</button>
+        <button class="btn" id="y-hint">提示</button>
+        <button class="btn" id="y-check">检查</button>
+        <button class="btn" id="y-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="y-time">0:00</b></span><span>题号 <b id="y-code"></b></span></p>
+      <p id="y-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 Y2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+</main>
+
+<footer class="band">
+  <p>"能连通"的具体规定资料里没有写清，这里按常见连连看规则：折线最多拐两个弯、只能经过空格、可以绕到盘面外。</p>
+  <p>改编题的盘面根据一张截图识别整理。照原样读出的盘面无法清空，所以改了两处：读作 169 的格子改为 196，读作 41 的格子改为 61。随机题生成后都用求解器验证过可以清空。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var $=function(id){return document.getElementById(id)};
+
+/*GEN*/
+function mulberry32(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function gcd(a,b){while(b){var t=a%b;a=b;b=t}return a}
+/* 档位：行数、列数、方块数范围 */
+var LV=[null,{R:6,C:6,lo:10,hi:12},{R:8,C:8,lo:16,hi:20},{R:10,C:8,lo:22,hi:26}];
+/* 预设题（8×8，0 为空格）；截图里读作 169 的那格取 196 */
+var PRESET={R:8,C:8,v:[
+ 0,0,61,0,0,0,4,0,
+ 0,0,5,0,0,0,9,16,
+ 0,0,53,31,0,0,3,57,
+ 0,0,19,0,0,0,47,0,
+ 0,0,0,0,0,196,0,0,
+ 0,0,0,0,11,31,0,53,
+ 7,47,0,0,0,7,16,121,
+ 0,11,61,0,0,0,0,5]};
+var DR=[0,1,0,-1],DC=[1,0,-1,0];
+/* 连通：返回拐点序列（含两端，坐标为行列，-1 或 R/C 表示盘外一圈），不通返回 null */
+function link(v,R,C,a,b){
+  if(a===b)return null;
+  var H=R+2,W=C+2,ar=(a/C|0)+1,ac=a%C+1,br=(b/C|0)+1,bc=b%C+1;
+  var N=H*W*4,best=new Int8Array(N),par=new Int32Array(N),q=[],k,d;
+  for(k=0;k<N;k++)best[k]=9;
+  function emp(r,c){return r===0||c===0||r===H-1||c===W-1||!v[(r-1)*C+c-1]}
+  for(d=0;d<4;d++){k=(ar*W+ac)*4+d;best[k]=0;par[k]=-1;q.push(k)}
+  var end=-1;
+  for(var qi=0;qi<q.length&&end<0;qi++){
+    var s=q[qi],t=best[s],pd=s%4,cell=(s-pd)/4,r=cell/W|0,c=cell%W;
+    for(d=0;d<4&&end<0;d++){
+      var nt=t+(d!==pd?1:0);if(nt>2)continue;
+      var nr=r+DR[d],nc=c+DC[d];
+      if(nr<0||nc<0||nr>=H||nc>=W)continue;
+      var nk=(nr*W+nc)*4+d;
+      if(nr===br&&nc===bc){if(best[nk]>nt){best[nk]=nt;par[nk]=s}end=nk;break}
+      if(!emp(nr,nc))continue;
+      if(best[nk]>nt){best[nk]=nt;par[nk]=s;if(d===pd)q.splice(qi+1,0,nk);else q.push(nk)}
+    }
+  }
+  if(end<0)return null;
+  /* 回溯路径并压缩成拐点 */
+  var full=[],y=end;while(y>=0){var d2=y%4,c2=(y-d2)/4;full.push([(c2/W|0)-1,c2%W-1]);y=par[y]}
+  full.reverse();
+  var out=[full[0]];
+  for(var i=1;i<full.length-1;i++){var p=full[i-1],m=full[i],n=full[i+1];
+    if((m[0]-p[0])!==(n[0]-m[0])||(m[1]-p[1])!==(n[1]-m[1]))out.push(m)}
+  out.push(full[full.length-1]);
+  return out;
+}
+function applyMove(v,i,j){
+  var w=v.slice(),a=w[i],b=w[j];
+  if(a===b){w[i]=0;w[j]=0}else{var g=gcd(a,b);a/=g;b/=g;w[i]=a===1?0:a;w[j]=b===1?0:b}
+  return w;
+}
+function moves(v,R,C){
+  var idx=[],res=[],eq=[],i,j;
+  for(i=0;i<v.length;i++)if(v[i])idx.push(i);
+  for(i=0;i<idx.length;i++)for(j=i+1;j<idx.length;j++){
+    var a=v[idx[i]],b=v[idx[j]];
+    if(gcd(a,b)>1&&link(v,R,C,idx[i],idx[j]))(a===b?eq:res).push([idx[i],idx[j]]);
+  }
+  return eq.concat(res);
+}
+/* 快速判死：某个数和其他所有数都互质 */
+function hopeless(v){
+  var idx=[],i,j;for(i=0;i<v.length;i++)if(v[i])idx.push(i);
+  for(i=0;i<idx.length;i++){var ok=false;for(j=0;j<idx.length&&!ok;j++)if(j!==i&&gcd(v[idx[i]],v[idx[j]])>1)ok=true;if(!ok)return true}
+  return false;
+}
+/* 深搜 + 记忆化；返回 {sol: 步骤数组 或 null, done: 是否搜完} */
+function solve(v,R,C,limit){
+  var memo={},nodes=0,over=false;
+  function dfs(s){
+    var any=false;for(var i=0;i<s.length;i++)if(s[i]){any=true;break}
+    if(!any)return[];
+    var key=s.join(',');
+    if(memo[key])return null;
+    if(++nodes>limit){over=true;return null}
+    if(!hopeless(s)){
+      var ms=moves(s,R,C);
+      for(var k=0;k<ms.length;k++){
+        var r=dfs(applyMove(s,ms[k][0],ms[k][1]));
+        if(r){r.unshift(ms[k]);return r}
+        if(over)return null;
+      }
+    }
+    memo[key]=1;return null;
+  }
+  var sol=dfs(v.slice());
+  return{sol:sol,done:!over,nodes:nodes};
+}
+function smallPrimeish(r){var P=[2,3,5,7,11,13];return P[ri(r,P.length)]}
+function makeGroup(r){
+  var t=r(),x,y,z,tries;
+  if(t<0.22){ /* 相等一对 */
+    x=2+ri(r,197);return[x,x];
+  }
+  if(t<0.62){ /* x·y, x, y */
+    for(tries=0;tries<50;tries++){x=2+ri(r,20);y=2+ri(r,20);if(x*y<200)return[x*y,x,y]}
+  }
+  if(t<0.85){ /* x·y, x·z, y·z */
+    for(tries=0;tries<50;tries++){x=2+ri(r,12);y=2+ri(r,12);z=2+ri(r,12);if(x*y<200&&x*z<200&&y*z<200)return[x*y,x*z,y*z]}
+  }
+  /* x·y·z 拆成 x·y 与 z 等 */
+  for(tries=0;tries<50;tries++){x=smallPrimeish(r);y=2+ri(r,9);z=2+ri(r,9);if(x*y*z<200)return[x*y*z,x*y,z]}
+  return[6,6];
+}
+function gen(lvl,seed){
+  if(lvl===0)return{R:PRESET.R,C:PRESET.C,v:PRESET.v.slice()};
+  var L=LV[lvl],r=mulberry32(seed*31+lvl*7919);
+  for(var att=0;att<300;att++){
+    var target=L.lo+ri(r,L.hi-L.lo+1),vals=[];
+    while(vals.length<target){
+      var g=makeGroup(r);
+      if(vals.length+g.length>L.hi)g=[g[0],g[0]];
+      if(vals.length+g.length>L.hi)break;
+      vals=vals.concat(g);
+    }
+    if(vals.length<L.lo)continue;
+    var v=[],N=L.R*L.C,i;for(i=0;i<N;i++)v.push(0);
+    var cells=shuffle(r,v.map(function(_,k){return k}));
+    for(i=0;i<vals.length;i++)v[cells[i]]=vals[i];
+    if(!moves(v,L.R,L.C).length)continue;
+    var s=solve(v,L.R,L.C,4000);
+    if(s.sol)return{R:L.R,C:L.C,v:v};
+  }
+  throw new Error('生成失败');
+}
+/*ENDGEN*/
+
+var KEY='yueshu-v1',S=null,P=null,sel=-1,busy=false,timer=null,lineTimer=null,hintCells=[];
+function codeOf(l,s){return'Y'+l+'-'+s}
+function fmt(t){var m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,cls){var m=$('y-msg');m.textContent=t;m.className='msg'+(cls?' '+cls:'')}
+function remain(){var n=0;for(var i=0;i<S.cur.length;i++)if(S.cur[i])n++;return n}
+
+var board=$('y-board'),M=0.5;
+function setM(){M=(window.innerWidth||document.documentElement.clientWidth)<520?0.35:0.5}
+function layout(){
+  var W=P.C+2*M,H=P.R+2*M;
+  board.style.paddingTop=(H/W*100)+'%';
+  var px=board.offsetWidth/W;
+  var fs=px*0.36;
+  var t=board.querySelectorAll('.t');
+  for(var i=0;i<t.length;i++){
+    var n=t[i].getAttribute('data-n')||'';
+    t[i].style.fontSize=(n.length>=3?fs*0.9:fs*1.1)+'px';
+  }
+}
+function render(){
+  setM();
+  var W=P.C+2*M,H=P.R+2*M,h='';
+  for(var i=0;i<S.cur.length;i++){
+    var x=S.cur[i];if(!x)continue;
+    var r=i/P.C|0,c=i%P.C;
+    var cls='t'+(i===sel?' sel':'')+(hintCells.indexOf(i)>=0?' hi':'');
+    h+='<button type="button" class="'+cls+'" data-i="'+i+'" data-n="'+x+'" aria-label="第'+(r+1)+'行第'+(c+1)+'列 '+x+'" style="left:'+((c+M)/W*100)+'%;top:'+((r+M)/H*100)+'%;width:'+(100/W)+'%;height:'+(100/H)+'%"><span><i>'+x+'</i></span></button>';
+  }
+  h+='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline id="y-line" points=""/></svg>';
+  board.innerHTML=h;
+  layout();
+  var n=remain();
+  $('y-cnt').textContent=n?'还剩 '+n+' 个方块':'盘面已清空';
+  $('y-code').textContent=S.code;
+  $('y-time').textContent=fmt(S.t);
+}
+function drawLine(pts){
+  var l=$('y-line');if(!l)return;
+  var s=pts.map(function(p){return(p[1]+M+0.5)+','+(p[0]+M+0.5)}).join(' ');
+  l.setAttribute('points',s);
+}
+function tick(){if(S&&!S.won){S.t++;$('y-time').textContent=fmt(S.t);if(S.t%5===0)save()}}
+function startTimer(){if(timer)clearInterval(timer);timer=setInterval(tick,1000)}
+
+function load(lvl,seed,keep){
+  var p;
+  try{p=gen(lvl,seed)}catch(e){msg('这个题号生成失败，换一个试试。','warn');return false}
+  P=p;sel=-1;hintCells=[];
+  if(keep&&keep.code===codeOf(lvl,seed)&&keep.cur&&keep.cur.length===p.v.length){S=keep}
+  else S={code:codeOf(lvl,seed),lvl:lvl,seed:seed,start:p.v.slice(),cur:p.v.slice(),hist:[],t:0,won:false};
+  $('y-lvl').value=String(lvl);
+  render();save();msg(S.won?'这一题已经完成啦！':'');
+  return true;
+}
+function newPuzzle(){
+  var lvl=+$('y-lvl').value,seed=lvl===0?1:1+Math.floor(Math.random()*99999);
+  load(lvl,seed);
+}
+function finishCheck(){
+  if(!remain()){S.won=true;save();msg('盘面清空！用时 '+fmt(S.t)+'，完成！','win');return}
+  if(!moves(S.cur,P.R,P.C).length)msg('现在已经没有能配对的两块了。点"撤销"退几步，或者"重来"。','warn');
+}
+function tap(i){
+  if(busy||S.won)return;
+  hintCells=[];
+  if(sel<0){sel=i;render();msg('');return}
+  if(sel===i){sel=-1;render();return}
+  var a=S.cur[sel],b=S.cur[i],g=gcd(a,b);
+  if(g===1){msg(a+' 和 '+b+' 的最大公约数是 1（互质），不能配对。','warn');sel=i;render();return}
+  var path=link(S.cur,P.R,P.C,sel,i);
+  if(!path){msg(a+' 和 '+b+' 之间连不起来：折线最多拐两个弯，而且只能经过空格。','warn');sel=i;render();return}
+  var from=sel,next=applyMove(S.cur,from,i);
+  var txt;
+  if(a===b)txt=a+' 和 '+b+' 相等，一起消掉。';
+  else{var na=a/g,nb=b/g;txt=a+' 和 '+b+' 的最大公约数是 '+g+'：'+a+'→'+(na===1?'消失':na)+'，'+b+'→'+(nb===1?'消失':nb)+'。'}
+  busy=true;drawLine(path);
+  var ts=board.querySelectorAll('.t');for(var k=0;k<ts.length;k++){var di=+ts[k].getAttribute('data-i');if(di===from||di===i)ts[k].className='t sel'}
+  lineTimer=setTimeout(function(){
+    busy=false;S.hist.push(S.cur);S.cur=next;sel=-1;render();save();msg(txt);finishCheck();
+  },420);
+}
+board.addEventListener('click',function(e){
+  var t=e.target;while(t&&t!==board&&!(t.className&&String(t.className).indexOf('t')===0&&t.getAttribute('data-i')))t=t.parentNode;
+  if(!t||t===board)return;
+  tap(+t.getAttribute('data-i'));
+});
+$('y-new').addEventListener('click',newPuzzle);
+$('y-lvl').addEventListener('change',newPuzzle);
+$('y-undo').addEventListener('click',function(){
+  if(busy)return;
+  if(!S.hist.length){msg('已经是最开始了。');return}
+  S.cur=S.hist.pop();S.won=false;sel=-1;hintCells=[];render();save();msg('撤销了一步。');
+});
+$('y-reset').addEventListener('click',function(){
+  if(busy)return;
+  S.cur=S.start.slice();S.hist=[];S.won=false;S.t=0;sel=-1;hintCells=[];render();save();msg('已重来。');
+});
+$('y-hint').addEventListener('click',function(){
+  if(busy||S.won)return;
+  var s=solve(S.cur,P.R,P.C,20000);
+  if(s.sol&&s.sol.length){hintCells=s.sol[0].slice();sel=-1;render();
+    msg('试试绿色框出的这两块：'+S.cur[hintCells[0]]+' 和 '+S.cur[hintCells[1]]+'。');return}
+  if(s.done)msg('当前局面已经无法清空了，请撤销几步或重来。','warn');
+  else msg('局面太复杂，提示没算完；先自己试试相等的一对吧。','warn');
+});
+$('y-check').addEventListener('click',function(){
+  if(busy)return;
+  if(!remain()){msg('盘面已清空，完成！','win');return}
+  var s=solve(S.cur,P.R,P.C,20000);
+  if(s.sol)msg('目前一切正常：照这样下去还能清空（还剩 '+remain()+' 块）。');
+  else if(s.done)msg('当前局面已经无法清空了，请撤销几步或重来。','warn');
+  else msg('局面太复杂，没算完，暂时没发现问题。');
+});
+$('y-copy').addEventListener('click',function(){
+  var c=S.code,done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,function(){fallback()});return}
+  }catch(e){}
+  fallback();
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=c;ta.setAttribute('readonly','');ta.style.position='absolute';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();
+    var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    document.body.removeChild(ta);
+    msg(ok?'已复制题号 '+c+'。':'题号是 '+c+'，请手动记下。');
+  }
+});
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=/^\s*Y([0-3])-(\d{1,9})\s*$/i.exec($('code-in').value);
+  if(!m){$('code-msg').textContent='题号格式不对，应该像 Y2-48213。';return}
+  if(load(+m[1],+m[2]))$('code-msg').textContent='已载入 '+codeOf(+m[1],+m[2])+'。';
+});
+window.addEventListener('resize',function(){if(P&&!busy){var m=M;setM();if(m!==M)render();else layout()}});
+
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+if(saved&&typeof saved.lvl==='number'&&typeof saved.seed==='number'){if(!load(saved.lvl,saved.seed,saved))load(0,1)}
+else load(0,1);
+startTimer();
+})();
+</script>
+</body>
+</html>

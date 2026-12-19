@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="脑力谜题">
+<title>脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的脑力谜题练习页：生命游戏、数字分区、旋转求和、拼图扫雷。">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#1f3fd6,#0b1450);
+--card:light-dark(#fff,#141c40);
+--ink:light-dark(#0d1433,#e8ecff);
+--mut:light-dark(#4f587c,#a8b1da);
+--line:light-dark(#cdd3ec,#2e3a6c);
+--wall:light-dark(#0d1433,#e8ecff);
+--cell:light-dark(#e3e8fb,#232e5c);
+--sel:light-dark(#ffe0d9,#5b2b26);
+--ok:light-dark(#dcf5e7,#123f2b);
+--bad:light-dark(#ffd3cf,#5e1d1d);
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header,main,footer{max-width:1240px;margin-inline:auto}
+header{padding-bottom:8px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 18px;max-width:62ch;color:#dfe5ff}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav button{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font:700 16px "Noto Sans SC",sans-serif;cursor:pointer}
+nav button[aria-selected=true]{background:#fff;color:#1f3fd6}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.game[hidden]{display:none}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+
+.fb{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(100%,600px);container-type:inline-size;border:3px solid var(--wall);background:var(--card)}
+.fb button{aspect-ratio:1;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;color:var(--acc);font:700 calc(100cqw / var(--n) * .5)/1 "Noto Sans SC",sans-serif;padding:0;cursor:pointer}
+.fb button.g{color:var(--ink);font-weight:900}
+.fb button.ok{background:var(--ok)}
+.fb button.err{background:var(--bad)}
+.fb button.sel{background:var(--sel);outline:2px solid var(--acc);outline-offset:-2px}
+.fb button.wr{box-shadow:inset -3px 0 var(--wall)}
+.fb button.wb{box-shadow:inset 0 -3px var(--wall)}
+.fb button.wr.wb{box-shadow:inset -3px 0 var(--wall),inset 0 -3px var(--wall)}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(100%,420px)}
+.pad button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);font:700 20px "Noto Sans SC",sans-serif;cursor:pointer}
+
+.xs{width:min(100%,560px);height:auto;display:block}
+.xs .plate{fill:#2a55e8}
+.xs .ball circle{fill:#fff;stroke:#0d1433;stroke-opacity:.25}
+.xs .ball text{fill:#0d1433;font:700 15px "Noto Sans SC",sans-serif;text-anchor:middle}
+.xs .tile{cursor:pointer}
+.xs .tile text{fill:#fff;font:700 13px "Noto Sans SC",sans-serif;text-anchor:middle;pointer-events:none}
+.xs .tile:hover polygon,.xs .tile:focus-visible polygon{stroke:#fff;stroke-width:2}
+.xs .tile:focus{outline:none}
+
+.lb{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:3px;width:min(100%,560px);container-type:inline-size}
+.lb button{aspect-ratio:1;border:0;border-radius:4px;background:var(--cell);color:#fff;font:700 calc(100cqw / var(--w) * .45)/1 "Noto Sans SC",sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
+.lb button.n{background:var(--blue)}
+.lb button.n.done{background:light-dark(#9ab9f7,#3b4f8f)}
+.lb button.n.err{background:var(--red)}
+.lb button.f svg{width:62%;height:62%}
+.lb button.gok{box-shadow:inset 0 0 0 3px var(--green);color:var(--green)}
+.lb button.gbad{box-shadow:inset 0 0 0 3px var(--red);color:var(--red)}
+.lb button.n.gok,.lb button.n.gbad{color:#fff}
+.tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.tray:empty::after{content:"碎片已全部放到盘面上";color:var(--mut)}
+.fr{display:grid;gap:2px;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;align-content:start}
+.fr.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,79,58,.3)}
+.fr i{width:24px;height:24px;display:grid;place-items:center;font:700 13px/1 "Noto Sans SC",sans-serif;color:#fff;background:var(--blue);border-radius:3px;font-style:normal}
+.fr i.e{background:none}
+.fr i.a{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc)}
+
+.gw{width:min(100%,660px);display:grid;gap:10px}
+.gt{margin:6px 0 0;font-weight:700;font-size:15px;color:var(--ink)}
+.gt small{font-weight:400;color:var(--mut);font-size:13px}
+.gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font:700 13px/1.5 "Noto Sans SC",sans-serif;color:var(--mut);text-align:center}
+.gl span.on{color:var(--acc)}
+.gs{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);container-type:inline-size}
+.gs i{aspect-ratio:1;background:var(--cell);font:700 calc(100cqw / 30 * .6)/1 "Noto Sans SC",sans-serif;font-style:normal;display:grid;place-items:center;color:var(--mut)}
+.gs i.t{background:light-dark(#cfd8fb,#2c3a76)}
+.gs i.y{background:#f4d34a;color:#0d1433}
+.gs i.b{box-shadow:inset 2px 0 var(--red)}
+.gs i.d{outline:2px dashed var(--acc);outline-offset:-2px}
+.gans{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;width:100%}
+.gans figure{margin:0;display:grid;gap:6px;justify-items:center;width:min(46%,270px)}
+.gans figcaption{font-weight:700;color:var(--ink)}
+.ga{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;width:100%}
+.ga button{aspect-ratio:1;border:0;border-radius:3px;background:var(--cell);padding:0;cursor:pointer}
+.ga button.y{background:#f4d34a;box-shadow:inset 0 0 0 1px rgba(13,20,51,.25)}
+.sim{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.sim summary{cursor:pointer;font-weight:700;min-height:32px}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>脑力谜题练习场</h1>
+  <p>四种脑力谜题的练习版：生命游戏、数字分区、旋转求和、拼图扫雷。后三种可以换成随机题，把题号发给朋友，比同一道题。</p>
+  <nav id="tabs" role="tablist" aria-label="选择谜题">
+    <button role="tab" id="tab-shengming" data-t="shengming" aria-selected="false">生命游戏</button>
+    <button role="tab" id="tab-shuzi" data-t="shuzi" aria-selected="true">数字分区</button>
+    <button role="tab" id="tab-xuanzhuan" data-t="xuanzhuan" aria-selected="false">旋转求和</button>
+    <button role="tab" id="tab-saolei" data-t="saolei" aria-selected="false">拼图扫雷</button>
+  </nav>
+</header>
+
+<main class="band">
+  <section class="game" id="v-shengming" role="tabpanel" aria-labelledby="tab-shengming" hidden>
+    <div class="stage">
+      <div class="gw">
+        <p class="gt" id="g-title">初始盘面 <small>第 1–3 区、第 7–9 区；问号格颜色未知，按灰格计算</small></p>
+        <div class="gl" id="g-l1"></div><div id="g-s1" class="gs" aria-label="第 1 到 3 区盘面"></div>
+        <div class="gl" id="g-l2"></div><div id="g-s2" class="gs" aria-label="第 7 到 9 区盘面"></div>
+        <p class="gt">你的答案 <small>点格子标黄，再点一次取消</small></p>
+      </div>
+      <div class="gans" id="g-ans"></div>
+    </div>
+    <aside class="side">
+      <h2>生命游戏</h2>
+      <ol class="rules">
+        <li>每一轮，看每个格子周围 8 格（含四个斜角）里有几个黄格。</li>
+        <li>灰格恰好有 3 个黄格邻居，下一轮变黄；黄格有 2 或 3 个黄格邻居，下一轮保持黄色，否则变灰。</li>
+        <li>所有格子同时更新。分区线只划分作答范围，靠近分区线的格子也要算隔壁区域的格子。</li>
+        <li>一直推演到盘面不再变化，在下方标出两个作答区域最终的黄格，形状和位置都要对。</li>
+      </ol>
+      <p class="hint">挑战一下：不用草稿纸，全凭心算。</p>
+      <div class="row">
+        <select id="g-lvl" aria-label="题目"><option value="0">第 1 题 · 第 1、7 区</option><option value="1">第 2 题 · 第 2、8 区</option><option value="2">第 3 题 · 第 3、9 区</option></select>
+        <button class="btn pri" id="g-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="g-undo">撤销</button>
+        <button class="btn" id="g-reset">重来</button>
+        <button class="btn" id="g-check">提交</button>
+        <button class="btn" id="g-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="g-time">0:00</b></span><span>答错 <b id="g-wrong">0</b> 次</span><span>题号 <b id="g-code"></b></span></p>
+      <p id="g-msg" class="msg" role="status"></p>
+      <details class="sim" id="g-sim">
+        <summary>逐轮推演（会看到答案）</summary>
+        <div class="row">
+          <button class="btn" id="g-t0">初始</button>
+          <button class="btn" id="g-prev">上一轮</button>
+          <button class="btn" id="g-next">下一轮</button>
+          <button class="btn" id="g-end">最终</button>
+        </div>
+        <p class="hint" id="g-gen"></p>
+      </details>
+    </aside>
+  </section>
+
+  <section class="game" id="v-shuzi" role="tabpanel" aria-labelledby="tab-shuzi">
+    <div class="stage">
+      <div id="f-board" class="fb" aria-label="数字分区盘面"></div>
+      <div id="f-pad" class="pad">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button>
+        <button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button data-v="0" aria-label="清除">清除</button>
+      </div>
+    </div>
+    <aside class="side">
+      <h2>数字分区</h2>
+      <ol class="rules">
+        <li>在每个空格里填 1 到 9。</li>
+        <li>相同数字上下左右相连组成一块，块的格子数必须等于这个数字，比如三个 3 连成一块。</li>
+        <li>粗线两侧的数字必须不同。</li>
+        <li>填满整个盘面、全部符合规则即完成。</li>
+      </ol>
+      <p class="hint">点格子后按数字键或下方的数字键盘，方向键移动，退格键清除。超出大小或被围死的块标红，刚好完整的块变绿。</p>
+      <div class="row">
+        <select id="f-lvl" aria-label="题目"><option value="4">预设题 16×16</option><option value="0">随机 8×8</option><option value="1">随机 10×10</option><option value="2">随机 12×12</option><option value="3">随机 16×16</option></select>
+        <button class="btn pri" id="f-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="f-undo">撤销</button>
+        <button class="btn" id="f-reset">重来</button>
+        <button class="btn" id="f-check">检查</button>
+        <button class="btn" id="f-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="f-time">0:00</b></span><span>题号 <b id="f-code"></b></span></p>
+      <p id="f-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+
+  <section class="game" id="v-xuanzhuan" role="tabpanel" aria-labelledby="tab-xuanzhuan" hidden>
+    <div class="stage">
+      <svg id="x-board" class="xs" role="group" aria-label="旋转求和盘面"></svg>
+    </div>
+    <aside class="side">
+      <h2>旋转求和</h2>
+      <ol class="rules">
+        <li>每个菱形四周有 4 个数字球。点一下菱形，这 4 个球顺时针转一格。</li>
+        <li>菱形上半是四个球的和，下半是目标。两者相等时，上半由红变绿。</li>
+        <li>相邻的菱形共用数字球，转一个会影响旁边的菱形。</li>
+        <li>所有菱形都变绿即完成。</li>
+      </ol>
+      <p class="hint">用键盘时，Tab 键选中菱形，回车键旋转。</p>
+      <div class="row">
+        <select id="x-lvl" aria-label="题目"><option value="3">预设题 3×3</option><option value="0">随机 3×3</option><option value="1">随机 4×4</option><option value="2">随机 5×5</option></select>
+        <button class="btn pri" id="x-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="x-undo">撤销</button>
+        <button class="btn" id="x-reset">重来</button>
+        <button class="btn" id="x-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="x-time">0:00</b></span><span>步数 <b id="x-moves">0</b></span><span>题号 <b id="x-code"></b></span></p>
+      <p id="x-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+
+  <section class="game" id="v-saolei" role="tabpanel" aria-labelledby="tab-saolei" hidden>
+    <div class="stage">
+      <div id="l-board" class="lb" aria-label="拼图扫雷盘面"></div>
+      <div id="l-tray" class="tray" aria-label="待放置的碎片"></div>
+    </div>
+    <aside class="side">
+      <h2>拼图扫雷</h2>
+      <ol class="rules">
+        <li>点下方的碎片选中它，再点盘面放下。碎片上带红圈的那一格会落在你点的位置。碎片不能旋转。</li>
+        <li>点盘面上已放好的碎片，可以拿起来重新放。</li>
+        <li>没有选中碎片时，点空格标雷，再点一次取消。电脑上也可以右键标雷。</li>
+        <li>每个数字表示它周围 8 格里有几个雷。碎片全部放完、每个数字都对上、总雷数等于目标，即完成。</li>
+      </ol>
+      <p class="hint">数字周围的雷数对上时变浅，超出时变红。按 Esc 键取消选中。</p>
+      <div class="row">
+        <select id="l-lvl" aria-label="难度"><option value="0">随机 8×8 · 10 个雷</option><option value="1">随机 10×10 · 16 个雷</option><option value="2">随机 12×12 · 24 个雷</option></select>
+        <button class="btn pri" id="l-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="l-undo">撤销</button>
+        <button class="btn" id="l-reset">重来</button>
+        <button class="btn" id="l-check">检查</button>
+        <button class="btn" id="l-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="l-time">0:00</b></span><span>雷 <b id="l-flags">0/0</b></span><span>剩余碎片 <b id="l-left">0</b></span><span>题号 <b id="l-code"></b></span></p>
+      <p id="l-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 S2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+</main>
+
+<footer class="band">
+  <p>生命游戏：标问号的格子颜色未知，按灰格计算；没有给出的区域按全灰计算，盘面左右两端以外也按灰格处理，不首尾相连。</p>
+  <p>拼图扫雷的碎片不能旋转。数字分区和拼图扫雷的判定只看是否符合规则，所以可能有不止一种解法。</p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/*GEN*/
+const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const ri=(r,n)=>Math.floor(r()*n);
+const shuffle=(r,a)=>{for(let i=a.length-1;i>0;i--){const j=ri(r,i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>[...Array(n).keys()];
+const FL=[8,10,12,16,16],XL=[3,4,5,3],LL=[{w:8,h:8,m:10},{w:10,h:10,m:16},{w:12,h:12,m:24}];
+
+/* 预设题 */
+const SHOWF_ROWS=[
+ "59.95......79999",".5....3..7..4...","......473..3..2.","2..9.4..9...62..",
+ "5.21..7...93...8","..5.4.49..3.....","...49.8..356.8..","7...........522.",
+ "2.........8.9.1.",".957.79.4.6...9.",".1......2.......","....8....46..63.",
+ "....8.74.37...4.","9.2............4",".98.48...7.321.2",".3....89...9...."];
+const SHOWF_R=[[0,0],[0,3],[2,6],[2,7],[4,0],[4,2],[4,3],[5,6],[6,3],[0,11],[3,12],[4,10],[6,9],[6,10],[7,12],[7,14],[8,10],[8,11],[8,13],[8,14],[9,7],[11,9],[12,9],[11,13],[14,11],[14,12],[14,13],[9,1],[9,2],[9,5],[10,0],[10,1],[12,6],[14,1],[14,3],[14,4],[15,6]];
+const SHOWF_B=[[0,1],[1,6],[2,8],[3,0],[3,3],[4,2],[4,3],[4,6],[5,6],[5,4],[6,3],[7,0],[0,12],[3,10],[4,10],[5,10],[6,13],[6,14],[7,12],[7,13],[7,14],[7,10],[8,10],[8,14],[8,8],[9,8],[11,9],[11,10],[11,14],[13,15],[13,13],[14,13],[14,11],[8,2],[9,1],[9,6],[10,1],[13,2],[14,1],[14,4],[14,7]];
+function showF(){
+  const n=16,give=SHOWF_ROWS.join('').split('').map(c=>c==='.'?0:+c),wall=new Array(n*n).fill(0);
+  for(const[r,c]of SHOWF_R)wall[r*n+c]|=1;
+  for(const[r,c]of SHOWF_B)wall[r*n+c]|=2;
+  return{n,give,wall,show:true};
+}
+const SHOWX={T:3,start:[62,83,20,95,33,33,11,15,45,50,26,34,11,155,20,14],tgt:[395,191,72,223,165,115,122,114,118],show:true};
+function nb4(i,w,h){const a=[],y=i/w|0,x=i%w;if(y)a.push(i-w);if(y<h-1)a.push(i+w);if(x)a.push(i-1);if(x<w-1)a.push(i+1);return a}
+function nb8(i,w,h){const a=[],y=i/w|0,x=i%w;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){if(!dx&&!dy)continue;const yy=y+dy,xx=x+dx;if(yy>=0&&yy<h&&xx>=0&&xx<w)a.push(yy*w+xx)}return a}
+
+function genF(lvl,seed){
+  if(lvl===4)return showF();
+  const n=FL[lvl],N=n*n,r=rng(seed*7+lvl);
+  const W=[0,3,5,6,6,5,4,3,2,2],tot=W.reduce((a,b)=>a+b,0);
+  const pick=()=>{let x=r()*tot;for(let s=1;s<=9;s++){x-=W[s];if(x<0)return s}return 9};
+  let reg,size,ok=false;
+  for(let at=0;at<400&&!ok;at++){
+    reg=new Array(N).fill(-1);size=[];ok=true;
+    for(const st of shuffle(r,range(N))){
+      if(reg[st]>=0)continue;
+      let placed=false;
+      for(let t=0;t<40&&!placed;t++){
+        const tg=pick(),cells=[st],inS=new Set(cells);
+        while(cells.length<tg){
+          const fr=[];
+          for(const c of cells)for(const m of nb4(c,n,n))if(reg[m]<0&&!inS.has(m))fr.push(m);
+          if(!fr.length)break;
+          const m=fr[ri(r,fr.length)];cells.push(m);inS.add(m);
+        }
+        const k=cells.length;let bad=false;
+        for(const c of cells)for(const m of nb4(c,n,n))if(!inS.has(m)&&reg[m]>=0&&size[reg[m]]===k)bad=true;
+        if(!bad){for(const c of cells)reg[c]=size.length;size.push(k);placed=true}
+      }
+      if(!placed){
+        for(const m of shuffle(r,nb4(st,n,n))){
+          const g=reg[m];
+          if(g<0)continue;
+          const k=size[g]+1;
+          if(k>9)continue;
+          const cells=reg.map((x,i)=>x===g?i:-1).filter(i=>i>=0).concat(st),inS=new Set(cells);
+          let bad=false;
+          for(const c of cells)for(const q of nb4(c,n,n))if(!inS.has(q)&&reg[q]>=0&&size[reg[q]]===k)bad=true;
+          if(!bad){reg[st]=g;size[g]=k;placed=true;break}
+        }
+      }
+      if(!placed){ok=false;break}
+    }
+  }
+  if(!ok)throw new Error('fillomino generation failed');
+  const sol=reg.map(g=>size[g]);
+  const give=new Array(N).fill(0);
+  const byReg=size.map(()=>[]);reg.forEach((g,i)=>byReg[g].push(i));
+  byReg.forEach((cs,g)=>{if(lvl<2||size[g]>=3){const c=cs[ri(r,cs.length)];give[c]=sol[c]}});
+  const frac=[.5,.42,.36,.34][lvl];let cnt=give.filter(Boolean).length;
+  for(const i of shuffle(r,range(N))){if(cnt>=frac*N)break;if(!give[i]){give[i]=sol[i];cnt++}}
+  const wall=new Array(N).fill(0);
+  for(let i=0;i<N;i++){
+    if(i%n<n-1&&reg[i]!==reg[i+1]&&r()<.12)wall[i]|=1;
+    if(i+n<N&&reg[i]!==reg[i+n]&&r()<.12)wall[i]|=2;
+  }
+  return{n,sol,give,wall};
+}
+
+function evalF(p,v){
+  const n=p.n,N=n*n,err=new Array(N).fill(0),ok=new Array(N).fill(0),seen=new Array(N).fill(0);
+  const wb=(a,b)=>b===a+1?p.wall[a]&1:b===a-1?p.wall[b]&1:b===a+n?p.wall[a]&2:p.wall[b]&2;
+  let good=true,empty=0;
+  for(let i=0;i<N;i++){
+    if(!v[i]){good=false;empty++;continue}
+    if(seen[i])continue;
+    const comp=[i];seen[i]=1;
+    for(let q=0;q<comp.length;q++)for(const m of nb4(comp[q],n,n))if(!seen[m]&&v[m]===v[i]&&!wb(comp[q],m)){seen[m]=1;comp.push(m)}
+    if(comp.length>v[i]){good=false;comp.forEach(c=>err[c]=1)}
+    else if(comp.length===v[i])comp.forEach(c=>ok[c]=1);
+    else{
+      good=false;
+      const room=comp.some(c=>nb4(c,n,n).some(m=>!v[m]&&!wb(c,m)));
+      if(!room)comp.forEach(c=>err[c]=1);
+    }
+  }
+  for(let i=0;i<N;i++)for(const m of nb4(i,n,n))if(m>i&&v[i]&&v[i]===v[m]&&wb(i,m)){err[i]=err[m]=1;good=false}
+  return{err,ok,empty,bad:err.reduce((a,b)=>a+b,0),solved:good};
+}
+
+const cornersX=(T,t)=>{const i=t/T|0,j=t%T,B=T+1,a=i*B+j;return[a,a+1,a+1+B,a+B]};
+const sumX=(b,T,t)=>cornersX(T,t).reduce((s,c)=>s+b[c],0);
+function rotX(b,T,t){const[c0,c1,c2,c3]=cornersX(T,t);const v=b[c3];b[c3]=b[c2];b[c2]=b[c1];b[c1]=b[c0];b[c0]=v}
+function genX(lvl,seed){
+  if(lvl===3)return{...SHOWX,start:SHOWX.start.slice()};
+  const T=XL[lvl],B=T+1,r=rng(seed*13+lvl+1);
+  const sol=Array.from({length:B*B},()=>5+ri(r,95));
+  const tgt=range(T*T).map(t=>sumX(sol,T,t));
+  const matched=b=>range(T*T).filter(t=>sumX(b,T,t)===tgt[t]).length;
+  let start;
+  for(let at=0;at<200;at++){
+    start=sol.slice();
+    for(let k=0;k<T*T*4;k++)rotX(start,T,ri(r,T*T));
+    if(matched(start)<=Math.floor(T*T/4))break;
+  }
+  return{T,tgt,start};
+}
+
+function genL(lvl,seed){
+  const{w,h,m}=LL[lvl],N=w*h,r=rng(seed*31+lvl+2);
+  const mine=new Array(N).fill(0);
+  for(const i of shuffle(r,range(N)).slice(0,m))mine[i]=1;
+  const num=i=>nb8(i,w,h).reduce((s,j)=>s+mine[j],0);
+  const used=new Array(N).fill(0),frags=[],cover=[.62,.55,.5][lvl],safe=N-m;
+  let covered=0;
+  for(const st of shuffle(r,range(N))){
+    if(covered>=cover*safe)break;
+    if(mine[st]||used[st])continue;
+    const tg=2+ri(r,4),cells=[st];used[st]=1;
+    while(cells.length<tg){
+      const fr=[];
+      for(const c of cells)for(const q of nb4(c,w,h))if(!mine[q]&&!used[q])fr.push(q);
+      if(!fr.length)break;
+      const q=fr[ri(r,fr.length)];used[q]=1;cells.push(q);
+    }
+    if(cells.length<2){used[st]=0;continue}
+    const r0=Math.min(...cells.map(c=>c/w|0)),c0=Math.min(...cells.map(c=>c%w));
+    const shape=cells.map(c=>[(c/w|0)-r0,c%w-c0,num(c)]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    frags.push({cells:shape,ans:[r0,c0]});
+    covered+=cells.length;
+  }
+  shuffle(r,frags);
+  return{w,h,m,frags};
+}
+function occL(p,pl,skip=-1){
+  const{w,h}=p,occ=new Array(w*h).fill(null);
+  pl.forEach((o,k)=>{if(!o||k===skip)return;for(const[sr,sc,nm]of p.frags[k].cells)occ[(o[0]+sr)*w+o[1]+sc]={k,nm}});
+  return occ;
+}
+function canPlace(p,pl,k,R,C){
+  const f=p.frags[k].cells,dr=R-f[0][0],dc=C-f[0][1],occ=occL(p,pl,k);
+  for(const[sr,sc]of f){const rr=dr+sr,cc=dc+sc;if(rr<0||cc<0||rr>=p.h||cc>=p.w||occ[rr*p.w+cc])return null}
+  return[dr,dc];
+}
+function evalL(p,pl,fl){
+  const{w,h,m}=p,occ=occL(p,pl),st=new Array(w*h).fill('');let bad=0,over=0;
+  for(let i=0;i<w*h;i++)if(occ[i]){
+    const f=nb8(i,w,h).reduce((s,j)=>s+fl[j],0);
+    if(f>occ[i].nm){st[i]='err';bad++;over++}else if(f===occ[i].nm)st[i]='done';else bad++;
+  }
+  const unplaced=pl.filter(x=>!x).length,ft=fl.reduce((a,b)=>a+b,0);
+  return{occ,st,bad,over,unplaced,ft,solved:!unplaced&&!bad&&ft===m};
+}
+const LIFE={1:"0100010010110010001001000000000000010010000010001110010000001000001000000000000000100000000000110010000001001001000010000000000000?010000000?001101001",2:"1000010010110000100001000000010000100000000000000000000100101000100010100100010000010000000010000001000000001100010000000000001000Y000000000?101010100",3:"1001001100000001000000000000010000000000000100010000101101000000000000000110000000111000010000101000000010100101000000001000000000?110000110?100000010",7:"0100100010010001001010001000010000000000000000000000010100000001001001001101100000110110000001010000000010001000000000000000000000?100010011?100100001",8:"1000110001010000001100000000000000000000000111100010010111000000011000000001100000000000000000111001010000000010100000100100010001?000001000?000010000",9:"000110001000000001000100001000100001000001100000110100000001000010000000000100000000001000000000000100110000100001000100000100100010000000000100010010"};
+const MATCH=[{a:1,b:7},{a:2,b:8},{a:3,b:9}],GW=120,GH=15;
+function lifeInit(){
+  const s=new Uint8Array(GW*GH),mark=new Uint8Array(GW*GH);
+  for(const k in LIFE)[...LIFE[k]].forEach((ch,j)=>{const i=(j/10|0)*GW+(k-1)*10+j%10;if(ch==='1'||ch==='Y')s[i]=1;if(ch==='?')mark[i]=1;if(ch==='Y')mark[i]=2});
+  return{s,mark};
+}
+function lifeStep(s){
+  const o=new Uint8Array(GW*GH);
+  for(let r=0;r<GH;r++)for(let c=0;c<GW;c++){
+    let n=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr>=0&&rr<GH&&cc>=0&&cc<GW)n+=s[rr*GW+cc]}
+    const i=r*GW+c;o[i]=n===3||(n===2&&s[i])?1:0;
+  }
+  return o;
+}
+let LIFEH=null;
+function lifeHist(){
+  if(LIFEH)return LIFEH;
+  const{s,mark}=lifeInit(),hist=[s],seen=new Map([[s.join(''),0]]);let cur=s;
+  for(let t=1;t<3000;t++){cur=lifeStep(cur);const k=cur.join('');if(seen.has(k)){LIFEH={hist,mark,per:t-seen.get(k)};return LIFEH}seen.set(k,t);hist.push(cur)}
+  throw new Error('no cycle');
+}
+const lifeReg=(st,k)=>{const a=[];for(let r=0;r<GH;r++)for(let c=0;c<10;c++)a.push(st[r*GW+(k-1)*10+c]);return a};
+function genG(lvl){
+  const m=MATCH[lvl];if(!m)throw new Error('lvl');
+  const h=lifeHist(),fin=h.hist[h.hist.length-1];
+  return{show:true,label:'预设题',m,h,ans:[...lifeReg(fin,m.a),...lifeReg(fin,m.b)]};
+}
+/*END*/
+
+const GAMES=['shengming','shuzi','xuanzhuan','saolei'];
+const LET={shengming:'G',shuzi:'S',xuanzhuan:'X',saolei:'L'},PRE={shengming:'g',shuzi:'f',xuanzhuan:'x',saolei:'l'};
+const GEN={shengming:genG,shuzi:genF,xuanzhuan:genX,saolei:genL},LV={shengming:MATCH.length,shuzi:FL.length,xuanzhuan:XL.length,saolei:LL.length};
+const DEF={shengming:0,shuzi:4,xuanzhuan:3,saolei:0},KEY='brain-puzzles-v1';
+const FLAG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v15" stroke="currentColor" stroke-width="2"/><path d="M7 3.5l9 3.8-9 3.8z" fill="#e5383b"/></svg>';
+const P={},H={shengming:[],shuzi:[],xuanzhuan:[],saolei:[]};
+let S,selF=-1,selL=-1,hov=-1,simT=0;
+const newSeed=()=>1+Math.floor(Math.random()*99999);
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const isShow=g=>!!P[g]?.show;
+const codeOf=g=>isShow(g)?(P[g].label||'预设题'):LET[g]+(S.g[g].lvl+1)+'-'+S.g[g].seed;
+
+function fresh(g,lvl,seed){
+  const p=GEN[g](lvl,seed);P[g]=p;H[g]=[];
+  const o={lvl,seed,el:0,done:false};
+  if(g==='shuzi')o.v=p.give.slice();
+  if(g==='xuanzhuan'){o.b=p.start.slice();o.mv=0}
+  if(g==='saolei'){o.pl=p.frags.map(()=>null);o.fl=new Array(p.w*p.h).fill(0)}
+  if(g==='shengming'){o.a=new Array(300).fill(0);o.wr=0}
+  return o;
+}
+function valid(g,o){
+  try{
+    if(!o||!(o.lvl>=0&&o.lvl<LV[g])||!(o.seed>0))return false;
+    const p=GEN[g](o.lvl,o.seed);
+    if(g==='shuzi'&&o.v?.length!==p.n*p.n)return false;
+    if(g==='xuanzhuan'&&o.b?.length!==(p.T+1)**2)return false;
+    if(g==='shengming'&&(o.a?.length!==300||!o.a.every(x=>x===0||x===1)))return false;
+    if(g==='saolei'&&(o.pl?.length!==p.frags.length||o.fl?.length!==p.w*p.h))return false;
+    o.el=o.el|0;o.done=!!o.done;P[g]=p;return true;
+  }catch(e){return false}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(g,text,cls=''){const el=$(PRE[g]+'-msg');el.textContent=text;el.className='msg '+cls}
+function common(g){$(PRE[g]+'-time').textContent=fmt(S.g[g].el);$(PRE[g]+'-code').textContent=codeOf(g);$(PRE[g]+'-lvl').value=S.g[g].lvl}
+
+/* 数字分区 */
+function renderF(){
+  const p=P.shuzi,o=S.g.shuzi,n=p.n,e=evalF(p,o.v),b=$('f-board');
+  b.style.setProperty('--n',n);
+  b.innerHTML=o.v.map((x,i)=>{
+    const c=[p.give[i]?'g':'',p.wall[i]&1?'wr':'',p.wall[i]&2?'wb':'',e.err[i]?'err':e.ok[i]?'ok':'',i===selF?'sel':''].filter(Boolean).join(' ');
+    return`<button data-i="${i}" class="${c}" aria-label="第${(i/n|0)+1}行第${i%n+1}列 ${x||'空'}">${x||''}</button>`;
+  }).join('');
+  if(e.solved&&!o.done)o.done=true;
+  if(o.done)msg('shuzi',`完成！用时 ${fmt(o.el)}。`,'win');
+  common('shuzi');save();
+  return e;
+}
+function setF(val){
+  const p=P.shuzi,o=S.g.shuzi;
+  if(selF<0){msg('shuzi','先点一个空格。');return}
+  if(p.give[selF]||o.v[selF]===val)return;
+  H.shuzi.push(o.v.slice());o.v[selF]=val;msg('shuzi','');renderF();
+}
+$('f-board').addEventListener('click',ev=>{const bt=ev.target.closest('button');if(!bt)return;selF=+bt.dataset.i;renderF()});
+$('f-pad').addEventListener('click',ev=>{const bt=ev.target.closest('button');if(bt)setF(+bt.dataset.v)});
+$('f-undo').addEventListener('click',()=>{const v=H.shuzi.pop();if(v){S.g.shuzi.v=v;msg('shuzi','');renderF()}});
+$('f-reset').addEventListener('click',()=>{const o=S.g.shuzi;o.v=P.shuzi.give.slice();o.el=0;o.done=false;H.shuzi=[];selF=-1;msg('shuzi','');renderF()});
+$('f-check').addEventListener('click',()=>{
+  const e=renderF();
+  if(e.solved)return;
+  const parts=[];
+  if(e.bad)parts.push(`有 ${e.bad} 格不符合规则（已标红）`);
+  if(e.empty)parts.push(`还有 ${e.empty} 个空格`);
+  if(!parts.length)parts.push('还有没凑满的块');
+  msg('shuzi',parts.join('，')+'。',e.bad?'warn':'');
+});
+
+/* 旋转求和 */
+function renderX(){
+  const p=P.xuanzhuan,o=S.g.xuanzhuan,T=p.T,B=T+1,s=54,pd=34,W=2*T*s+2*pd,h=34;
+  const X=(i,j)=>(j-i)*s+T*s+pd,Y=(i,j)=>(j+i)*s+pd;
+  let tiles='',balls='',good=0;
+  for(let t=0;t<T*T;t++){
+    const i=t/T|0,j=t%T,cx=X(i+.5,j+.5),cy=Y(i+.5,j+.5),cur=sumX(o.b,T,t),ok=cur===p.tgt[t];
+    if(ok)good++;
+    tiles+=`<g class="tile" data-t="${t}" tabindex="0" role="button" aria-label="旋转，当前和 ${cur}，目标 ${p.tgt[t]}"><polygon points="${cx-h},${cy} ${cx},${cy-h} ${cx+h},${cy}" fill="${ok?'#18a865':'#e5383b'}"/><polygon points="${cx-h},${cy} ${cx+h},${cy} ${cx},${cy+h}" fill="#151a2e"/><text x="${cx}" y="${cy-7}">${cur}</text><text x="${cx}" y="${cy+18}">${p.tgt[t]}</text></g>`;
+  }
+  for(let i=0;i<B;i++)for(let j=0;j<B;j++)balls+=`<g class="ball"><circle cx="${X(i,j)}" cy="${Y(i,j)}" r="17"/><text x="${X(i,j)}" y="${Y(i,j)+5}">${o.b[i*B+j]}</text></g>`;
+  const sv=$('x-board');
+  sv.setAttribute('viewBox',`0 0 ${W} ${W}`);
+  sv.innerHTML=`<polygon class="plate" points="${X(0,0)},${Y(0,0)-30} ${X(0,T)+30},${Y(0,T)} ${X(T,T)},${Y(T,T)+30} ${X(T,0)-30},${Y(T,0)}" stroke-linejoin="round"/>`+balls+tiles;
+  if(good===T*T&&!o.done)o.done=true;
+  $('x-moves').textContent=o.mv;
+  if(o.done)msg('xuanzhuan',`完成！共 ${o.mv} 步，用时 ${fmt(o.el)}。`,'win');
+  else msg('xuanzhuan',`已对上 ${good} / ${T*T}`);
+  common('xuanzhuan');save();
+}
+function turnX(t){const o=S.g.xuanzhuan;H.xuanzhuan.push(t);rotX(o.b,P.xuanzhuan.T,t);o.mv++;renderX();$('x-board').querySelector(`[data-t="${t}"]`)?.focus({preventScroll:true})}
+$('x-board').addEventListener('click',ev=>{const g=ev.target.closest('.tile');if(g)turnX(+g.dataset.t)});
+$('x-board').addEventListener('keydown',ev=>{const g=ev.target.closest('.tile');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();turnX(+g.dataset.t)}});
+$('x-undo').addEventListener('click',()=>{const o=S.g.xuanzhuan,t=H.xuanzhuan.pop();if(t===undefined)return;for(let k=0;k<3;k++)rotX(o.b,P.xuanzhuan.T,t);o.mv=Math.max(0,o.mv-1);renderX()});
+$('x-reset').addEventListener('click',()=>{const o=S.g.xuanzhuan;o.b=P.xuanzhuan.start.slice();o.mv=0;o.el=0;o.done=false;H.xuanzhuan=[];renderX()});
+
+/* 拼图扫雷 */
+function renderL(){
+  const p=P.saolei,o=S.g.saolei,{w,h}=p,e=evalL(p,o.pl,o.fl);
+  const gm=new Map();let gok=false;
+  if(selL>=0&&hov>=0){
+    const R=hov/w|0,C=hov%w,f=p.frags[selL].cells,dr=R-f[0][0],dc=C-f[0][1];
+    gok=!!canPlace(p,o.pl,selL,R,C);
+    for(const[sr,sc,nm]of f){const rr=dr+sr,cc=dc+sc;if(rr>=0&&cc>=0&&rr<h&&cc<w)gm.set(rr*w+cc,nm)}
+  }
+  const b=$('l-board');b.style.setProperty('--w',w);
+  b.innerHTML=range(w*h).map(i=>{
+    const oc=e.occ[i];let c='',t='',lab='空格';
+    if(oc){c='n '+e.st[i];t=oc.nm;lab='数字 '+oc.nm}
+    else if(o.fl[i]){c='f';t=FLAG;lab='已标雷'}
+    if(gm.has(i)){c+=gok?' gok':' gbad';if(!oc)t=gm.get(i)}
+    return`<button data-i="${i}" class="${c}" aria-label="第${(i/w|0)+1}行第${i%w+1}列 ${lab}">${t}</button>`;
+  }).join('');
+  $('l-tray').innerHTML=p.frags.map((f,k)=>{
+    if(o.pl[k])return'';
+    const bw=Math.max(...f.cells.map(c=>c[1]))+1,bh=Math.max(...f.cells.map(c=>c[0]))+1,g=new Array(bw*bh).fill(null);
+    f.cells.forEach(([r,c,nm],q)=>g[r*bw+c]={nm,a:q===0});
+    return`<button class="fr${k===selL?' on':''}" data-k="${k}" style="grid-template-columns:repeat(${bw},24px)" aria-label="碎片，${f.cells.length} 格" aria-pressed="${k===selL}">${g.map(x=>x?`<i class="${x.a?'a':''}">${x.nm}</i>`:'<i class="e"></i>').join('')}</button>`;
+  }).join('');
+  $('l-flags').textContent=e.ft+'/'+p.m;
+  $('l-left').textContent=e.unplaced;
+  if(e.solved&&!o.done)o.done=true;
+  if(o.done)msg('saolei',`完成！用时 ${fmt(o.el)}。`,'win');
+  common('saolei');save();
+  return e;
+}
+function pushL(){const o=S.g.saolei;H.saolei.push(JSON.stringify({pl:o.pl,fl:o.fl}));if(H.saolei.length>300)H.saolei.shift()}
+const lb=$('l-board');
+lb.addEventListener('click',ev=>{
+  const bt=ev.target.closest('button');if(!bt)return;
+  const i=+bt.dataset.i,p=P.saolei,o=S.g.saolei,w=p.w;
+  if(selL>=0){
+    const pos=canPlace(p,o.pl,selL,i/w|0,i%w);
+    if(!pos){msg('saolei','这里放不下：超出边界，或者和别的碎片重叠。','warn');return}
+    pushL();o.pl[selL]=pos;
+    for(const[sr,sc]of p.frags[selL].cells)o.fl[(pos[0]+sr)*w+pos[1]+sc]=0;
+    selL=-1;hov=-1;if(!o.done)msg('saolei','');renderL();return;
+  }
+  const oc=occL(p,o.pl)[i];
+  if(oc){pushL();o.pl[oc.k]=null;selL=oc.k;hov=i;if(!o.done)msg('saolei','已拿起碎片，点盘面重新放下。');renderL();return}
+  pushL();o.fl[i]^=1;renderL();
+});
+lb.addEventListener('contextmenu',ev=>{
+  const bt=ev.target.closest('button');if(!bt)return;ev.preventDefault();
+  const i=+bt.dataset.i,o=S.g.saolei;
+  if(occL(P.saolei,o.pl)[i])return;
+  pushL();o.fl[i]^=1;renderL();
+});
+lb.addEventListener('pointerover',ev=>{const bt=ev.target.closest('button');if(!bt||selL<0)return;const i=+bt.dataset.i;if(i===hov)return;hov=i;renderL()});
+lb.addEventListener('pointerleave',()=>{if(hov<0)return;hov=-1;if(selL>=0)renderL()});
+$('l-tray').addEventListener('click',ev=>{const bt=ev.target.closest('.fr');if(!bt)return;const k=+bt.dataset.k;selL=selL===k?-1:k;hov=-1;renderL()});
+$('l-undo').addEventListener('click',()=>{const s=H.saolei.pop();if(!s)return;const d=JSON.parse(s),o=S.g.saolei;o.pl=d.pl;o.fl=d.fl;selL=-1;hov=-1;renderL()});
+$('l-reset').addEventListener('click',()=>{const o=S.g.saolei,p=P.saolei;o.pl=p.frags.map(()=>null);o.fl=new Array(p.w*p.h).fill(0);o.el=0;o.done=false;H.saolei=[];selL=-1;hov=-1;msg('saolei','');renderL()});
+$('l-check').addEventListener('click',()=>{
+  const e=renderL(),p=P.saolei;
+  if(e.solved)return;
+  const parts=[];
+  if(e.unplaced)parts.push(`还有 ${e.unplaced} 块碎片没放`);
+  if(e.bad)parts.push(`有 ${e.bad} 个数字周围雷数不对`);
+  if(e.ft!==p.m)parts.push(`标了 ${e.ft} 个雷，目标是 ${p.m} 个`);
+  msg('saolei',parts.join('，')+'。','warn');
+});
+
+/* 生命游戏 */
+function stripG(el,lab,first,st,showMark){
+  const p=P.shengming,{m,h}=p;
+  lab.innerHTML=[0,1,2].map(j=>{const k=first+j;return`<span class="${k===m.a||k===m.b?'on':''}">第 ${k} 区${k===m.a||k===m.b?' · 作答':''}</span>`}).join('');
+  let html='';
+  for(let r=0;r<GH;r++)for(let c=0;c<30;c++){
+    const k=first+(c/10|0),i=r*GW+(first-1)*10+c,mk=showMark?h.mark[i]:0;
+    const cl=[st[i]?'y':(k===m.a||k===m.b)?'t':'',c%10===0&&c?'b':'',''].filter(Boolean).join(' ');
+    html+=`<i class="${cl}"${mk===2?' title=""':''}>${mk===1?'?':''}</i>`;
+  }
+  el.innerHTML=html;
+}
+function renderG(){
+  const p=P.shengming,o=S.g.shengming,h=p.h,last=h.hist.length-1,t=Math.min(simT,last),st=h.hist[t];
+  stripG($('g-s1'),$('g-l1'),1,st,t===0);
+  stripG($('g-s2'),$('g-l2'),7,st,t===0);
+  $('g-title').innerHTML=t===0?'初始盘面 <small>第 1–3 区、第 7–9 区；问号格颜色未知，按灰格计算</small>':`推演第 ${t} 轮${t===last?'（最终）':''} <small>第 1–3 区、第 7–9 区</small>`;
+  $('g-gen').textContent=`现在显示第 ${t} 轮。整个盘面推演 ${last} 轮后不再变化。`;
+  $('g-ans').innerHTML=[p.m.a,p.m.b].map((k,j)=>`<figure><figcaption>第 ${k} 区</figcaption><div class="ga" data-j="${j}">${o.a.slice(j*150,j*150+150).map((x,q)=>`<button data-q="${j*150+q}" class="${x?'y':''}" aria-pressed="${!!x}" aria-label="第 ${k} 区第${(q/10|0)+1}行第${q%10+1}列"></button>`).join('')}</div></figure>`).join('');
+  $('g-wrong').textContent=o.wr;
+  if(o.done)msg('shengming',`全部正确！用时 ${fmt(o.el)}，答错 ${o.wr} 次。`,'win');
+  common('shengming');save();
+}
+$('g-ans').addEventListener('click',ev=>{
+  const bt=ev.target.closest('button');if(!bt)return;const o=S.g.shengming,q=+bt.dataset.q;
+  H.shengming.push(o.a.slice());if(H.shengming.length>300)H.shengming.shift();
+  o.a[q]^=1;if(!o.done)msg('shengming','');renderG();
+});
+$('g-undo').addEventListener('click',()=>{const a=H.shengming.pop();if(a){S.g.shengming.a=a;if(!S.g.shengming.done)msg('shengming','');renderG()}});
+$('g-reset').addEventListener('click',()=>{const o=S.g.shengming;o.a=new Array(300).fill(0);o.el=0;o.wr=0;o.done=false;H.shengming=[];msg('shengming','');renderG()});
+$('g-check').addEventListener('click',()=>{
+  const p=P.shengming,o=S.g.shengming;if(o.done){renderG();return}
+  const bad=[0,1].map(j=>{let n=0;for(let q=j*150;q<j*150+150;q++)if(o.a[q]!==p.ans[q])n++;return n});
+  if(!bad[0]&&!bad[1]){o.done=true;renderG();return}
+  o.wr++;
+  msg('shengming',[p.m.a,p.m.b].map((k,j)=>bad[j]?`第 ${k} 区有 ${bad[j]} 格不对`:`第 ${k} 区全对`).join('，')+'。','warn');renderG();
+});
+const simGo=t=>{simT=Math.max(0,Math.min(t,P.shengming.h.hist.length-1));renderG()};
+$('g-t0').addEventListener('click',()=>simGo(0));
+$('g-prev').addEventListener('click',()=>simGo(simT-1));
+$('g-next').addEventListener('click',()=>simGo(simT+1));
+$('g-end').addEventListener('click',()=>simGo(1e9));
+$('g-sim').addEventListener('toggle',()=>{if(!$('g-sim').open&&simT)simGo(0)});
+
+/* 公共 */
+const RENDER={shengming:renderG,shuzi:renderF,xuanzhuan:renderX,saolei:renderL};
+function show(g){
+  S.tab=g;
+  for(const x of GAMES){$('v-'+x).hidden=x!==g;$('tab-'+x).setAttribute('aria-selected',x===g)}
+  if(location.hash.slice(1)!==g)history.replaceState(null,'','#'+g);
+  save();
+}
+function load(g,lvl,seed){
+  S.g[g]=fresh(g,lvl,seed);
+  if(g==='shuzi')selF=-1;
+  if(g==='saolei'){selL=-1;hov=-1}
+  if(g==='shengming')simT=0;
+  msg(g,'');RENDER[g]();
+}
+for(const g of GAMES){
+  $(PRE[g]+'-new').addEventListener('click',()=>{load(g,+$(PRE[g]+'-lvl').value,newSeed());if(g==='shengming')msg(g,'生命游戏只有这三道预设题，请在上面的菜单里切换。');else if(isShow(g))msg(g,'预设题只有这一道。想换题，请在上面的菜单里选随机题。')});
+  $(PRE[g]+'-lvl').addEventListener('change',()=>load(g,+$(PRE[g]+'-lvl').value,newSeed()));
+  $(PRE[g]+'-copy').addEventListener('click',async()=>{
+    if(g==='shengming'){msg(g,'这是预设题，朋友打开页面后在「生命游戏」里选同一道即可。');return}
+    if(isShow(g)){msg(g,'这是预设题，朋友打开页面后在菜单里选「预设题」即可。');return}
+    const c=codeOf(g);
+    try{await navigator.clipboard.writeText(c);msg(g,`已复制题号 ${c}，发给朋友后在页面底部载入。`)}
+    catch(e){msg(g,`题号是 ${c}，请手动复制。`)}
+  });
+}
+$('tabs').addEventListener('click',ev=>{const bt=ev.target.closest('button');if(bt)show(bt.dataset.t)});
+addEventListener('hashchange',()=>{const g=location.hash.slice(1);if(GAMES.includes(g)&&g!==S.tab)show(g)});
+$('code-form').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const m=$('code-in').value.trim().toUpperCase().match(/^([SXL])(\d)-(\d{1,6})$/),out=$('code-msg');
+  const g=m&&GAMES.find(x=>LET[x]===m[1]),lvl=m?+m[2]-1:-1,seed=m?+m[3]:0;
+  if(!g||lvl<0||lvl>=LV[g]||seed<1){out.textContent='题号格式不对，应类似 S2-48213。';return}
+  load(g,lvl,seed);show(g);out.textContent='已载入 '+codeOf(g);
+});
+addEventListener('keydown',ev=>{
+  if(ev.target.closest('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  if(S.tab==='shuzi'){
+    const n=P.shuzi.n;
+    if(/^[1-9]$/.test(ev.key))setF(+ev.key);
+    else if(ev.key==='Backspace'||ev.key==='Delete'||ev.key==='0')setF(0);
+    else if(ev.key.startsWith('Arrow')){
+      ev.preventDefault();
+      if(selF<0)selF=0;
+      else{const y=selF/n|0,x=selF%n,d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[ev.key];selF=Math.min(n-1,Math.max(0,y+d[0]))*n+Math.min(n-1,Math.max(0,x+d[1]))}
+      renderF();
+    }
+  }else if(S.tab==='saolei'&&ev.key==='Escape'&&selL>=0){selL=-1;hov=-1;renderL()}
+});
+function tick(){
+  const g=S.tab,o=S.g[g];
+  if(o.done||document.hidden)return;
+  o.el++;$(PRE[g]+'-time').textContent=fmt(o.el);
+  if(o.el%5===0)save();
+}
+function start(d){
+  let s=d&&d.g?d:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){s=null}}
+  S={tab:'shengming',g:{}};
+  for(const g of GAMES)S.g[g]=valid(g,s?.g?.[g])?s.g[g]:fresh(g,DEF[g],newSeed());
+  const hs=location.hash.slice(1);
+  S.tab=GAMES.includes(hs)?hs:GAMES.includes(s?.tab)?s.tab:'shengming';
+  window.claude?.hot?.snapshot?.(()=>S);
+  for(const g of GAMES)RENDER[g]();
+  show(S.tab);
+  setInterval(tick,1000);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

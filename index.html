@@ -9,25 +9,28 @@
 <meta name="description" content="可以直接在浏览器里玩的脑力谜题练习页：生命游戏、数字分区、旋转求和、拼图扫雷。">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#1f3fd6,#0b1450);
---card:light-dark(#fff,#141c40);
---ink:light-dark(#0d1433,#e8ecff);
---mut:light-dark(#4f587c,#a8b1da);
---line:light-dark(#cdd3ec,#2e3a6c);
---wall:light-dark(#0d1433,#e8ecff);
---cell:light-dark(#e3e8fb,#232e5c);
---sel:light-dark(#ffe0d9,#5b2b26);
---ok:light-dark(#dcf5e7,#123f2b);
---bad:light-dark(#ffd3cf,#5e1d1d);
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
 --acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
-.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-header,main,footer{max-width:1240px;margin-inline:auto}
+.band{padding-top:24px;padding-bottom:24px;padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
 header{padding-bottom:8px}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
 header p{margin:0 0 18px;max-width:62ch;color:#dfe5ff}
 nav{display:flex;flex-wrap:wrap;gap:8px}
 nav button{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font:700 16px "Noto Sans SC",sans-serif;cursor:pointer}
@@ -39,7 +42,7 @@ main{padding-top:12px}
 .game[hidden]{display:none}
 @media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
 .stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
-.stage{padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
 .side{padding:20px 22px}
 .side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
 .rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
@@ -55,7 +58,7 @@ main{padding-top:12px}
 .msg.warn{color:var(--red)}
 
 .fb{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(100%,600px);container-type:inline-size;border:3px solid var(--wall);background:var(--card)}
-.fb button{aspect-ratio:1;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;color:var(--acc);font:700 calc(100cqw / var(--n) * .5)/1 "Noto Sans SC",sans-serif;padding:0;cursor:pointer}
+.fb button{aspect-ratio:1;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;color:var(--acc);font:700 calc(min(100vw - 80px,600px) / var(--n) * .5)/1 "Noto Sans SC",sans-serif;font:700 calc(100cqw / var(--n) * .5)/1 "Noto Sans SC",sans-serif;padding:0;cursor:pointer}
 .fb button.g{color:var(--ink);font-weight:900}
 .fb button.ok{background:var(--ok)}
 .fb button.err{background:var(--bad)}
@@ -76,9 +79,9 @@ main{padding-top:12px}
 .xs .tile:focus{outline:none}
 
 .lb{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:3px;width:min(100%,560px);container-type:inline-size}
-.lb button{aspect-ratio:1;border:0;border-radius:4px;background:var(--cell);color:#fff;font:700 calc(100cqw / var(--w) * .45)/1 "Noto Sans SC",sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
+.lb button{aspect-ratio:1;border:0;border-radius:4px;background:var(--cell);color:#fff;font:700 calc(min(100vw - 80px,560px) / var(--w) * .45)/1 "Noto Sans SC",sans-serif;font:700 calc(100cqw / var(--w) * .45)/1 "Noto Sans SC",sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
 .lb button.n{background:var(--blue)}
-.lb button.n.done{background:light-dark(#9ab9f7,#3b4f8f)}
+.lb button.n.done{background:var(--ld1)}
 .lb button.n.err{background:var(--red)}
 .lb button.f svg{width:62%;height:62%}
 .lb button.gok{box-shadow:inset 0 0 0 3px var(--green);color:var(--green)}
@@ -98,8 +101,8 @@ main{padding-top:12px}
 .gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font:700 13px/1.5 "Noto Sans SC",sans-serif;color:var(--mut);text-align:center}
 .gl span.on{color:var(--acc)}
 .gs{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);container-type:inline-size}
-.gs i{aspect-ratio:1;background:var(--cell);font:700 calc(100cqw / 30 * .6)/1 "Noto Sans SC",sans-serif;font-style:normal;display:grid;place-items:center;color:var(--mut)}
-.gs i.t{background:light-dark(#cfd8fb,#2c3a76)}
+.gs i{aspect-ratio:1;background:var(--cell);font:700 calc(min(100vw - 80px,660px) / 30 * .6)/1 "Noto Sans SC",sans-serif;font:700 calc(100cqw / 30 * .6)/1 "Noto Sans SC",sans-serif;font-style:normal;display:grid;place-items:center;color:var(--mut)}
+.gs i.t{background:var(--ld2)}
 .gs i.y{background:#f4d34a;color:#0d1433}
 .gs i.b{box-shadow:inset 2px 0 var(--red)}
 .gs i.d{outline:2px dashed var(--acc);outline-offset:-2px}
@@ -116,10 +119,17 @@ main{padding-top:12px}
 .code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
 footer{color:#dfe5ff;font-size:14px}
 footer p{margin:0 0 6px;max-width:80ch}
+@supports not (aspect-ratio:1/1){
+.fb button,.lb button,.ga button,.gs i{height:0!important;padding:50% 0!important;line-height:0!important;display:block!important;position:relative;text-align:center}
+.lb button.f svg{position:absolute;left:19%;top:19%;width:62%;height:62%}
+nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
 <header class="band">
   <h1>脑力谜题练习场</h1>
   <p>四种脑力谜题的练习版：生命游戏、数字分区、旋转求和、拼图扫雷。后三种可以换成随机题，把题号发给朋友，比同一道题。</p>
@@ -483,7 +493,7 @@ const P={},H={shengming:[],shuzi:[],xuanzhuan:[],saolei:[]};
 let S,selF=-1,selL=-1,hov=-1,simT=0;
 const newSeed=()=>1+Math.floor(Math.random()*99999);
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-const isShow=g=>!!P[g]?.show;
+const isShow=g=>!!(P[g]&&P[g].show);
 const codeOf=g=>isShow(g)?(P[g].label||'预设题'):LET[g]+(S.g[g].lvl+1)+'-'+S.g[g].seed;
 
 function fresh(g,lvl,seed){
@@ -499,10 +509,10 @@ function valid(g,o){
   try{
     if(!o||!(o.lvl>=0&&o.lvl<LV[g])||!(o.seed>0))return false;
     const p=GEN[g](o.lvl,o.seed);
-    if(g==='shuzi'&&o.v?.length!==p.n*p.n)return false;
-    if(g==='xuanzhuan'&&o.b?.length!==(p.T+1)**2)return false;
-    if(g==='shengming'&&(o.a?.length!==300||!o.a.every(x=>x===0||x===1)))return false;
-    if(g==='saolei'&&(o.pl?.length!==p.frags.length||o.fl?.length!==p.w*p.h))return false;
+    if(g==='shuzi'&&(o.v||[]).length!==p.n*p.n)return false;
+    if(g==='xuanzhuan'&&(o.b||[]).length!==(p.T+1)**2)return false;
+    if(g==='shengming'&&((o.a||[]).length!==300||!o.a.every(x=>x===0||x===1)))return false;
+    if(g==='saolei'&&((o.pl||[]).length!==p.frags.length||(o.fl||[]).length!==p.w*p.h))return false;
     o.el=o.el|0;o.done=!!o.done;P[g]=p;return true;
   }catch(e){return false}
 }
@@ -563,7 +573,7 @@ function renderX(){
   else msg('xuanzhuan',`已对上 ${good} / ${T*T}`);
   common('xuanzhuan');save();
 }
-function turnX(t){const o=S.g.xuanzhuan;H.xuanzhuan.push(t);rotX(o.b,P.xuanzhuan.T,t);o.mv++;renderX();$('x-board').querySelector(`[data-t="${t}"]`)?.focus({preventScroll:true})}
+function turnX(t){const o=S.g.xuanzhuan;H.xuanzhuan.push(t);rotX(o.b,P.xuanzhuan.T,t);o.mv++;renderX();{const el=$('x-board').querySelector(`[data-t="${t}"]`);if(el)el.focus({preventScroll:true})}}
 $('x-board').addEventListener('click',ev=>{const g=ev.target.closest('.tile');if(g)turnX(+g.dataset.t)});
 $('x-board').addEventListener('keydown',ev=>{const g=ev.target.closest('.tile');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();turnX(+g.dataset.t)}});
 $('x-undo').addEventListener('click',()=>{const o=S.g.xuanzhuan,t=H.xuanzhuan.pop();if(t===undefined)return;for(let k=0;k<3;k++)rotX(o.b,P.xuanzhuan.T,t);o.mv=Math.max(0,o.mv-1);renderX()});
@@ -739,15 +749,15 @@ function start(d){
   let s=d&&d.g?d:null;
   if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){s=null}}
   S={tab:'shengming',g:{}};
-  for(const g of GAMES)S.g[g]=valid(g,s?.g?.[g])?s.g[g]:fresh(g,DEF[g],newSeed());
+  for(const g of GAMES)S.g[g]=valid(g,s&&s.g&&s.g[g])?s.g[g]:fresh(g,DEF[g],newSeed());
   const hs=location.hash.slice(1);
-  S.tab=GAMES.includes(hs)?hs:GAMES.includes(s?.tab)?s.tab:'shengming';
-  window.claude?.hot?.snapshot?.(()=>S);
+  S.tab=GAMES.includes(hs)?hs:GAMES.includes(s&&s.tab)?s.tab:'shengming';
+  {const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S)}
   for(const g of GAMES)RENDER[g]();
   show(S.tab);
   setInterval(tick,1000);
 }
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+{const hot=window.claude&&window.claude.hot;if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data!=null?hot.data:{})}
 }
 </script>
 </body>

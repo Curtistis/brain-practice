@@ -288,7 +288,7 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
 </footer>
 
 <script>
-{
+(function(){'use strict';
 const $=id=>document.getElementById(id);
 
 /*GEN*/
@@ -758,7 +758,7 @@ function start(d){
   setInterval(tick,1000);
 }
 {const hot=window.claude&&window.claude.hot;if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data!=null?hot.data:{})}
-}
+})();
 </script>
 </body>
 </html>

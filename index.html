@@ -114,6 +114,14 @@ main{padding-top:12px}
 .ga button.y{background:#f4d34a;box-shadow:inset 0 0 0 1px rgba(13,20,51,.25)}
 .sim{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
 .sim summary{cursor:pointer;font-weight:700;min-height:32px}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.mgs{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}.mg{margin:0 6px 6px 0;display:grid;justify-items:center;gap:4px}.mg div{display:grid;gap:2px}.mg i{width:12px;height:12px;background:var(--cell);border-radius:2px}.mg i.y{background:#f4d34a}.mg figcaption{font-size:12px;color:var(--mut)}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.25;display:inline-block;margin:4px 0}
 .code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .code label{font-weight:700}
 .code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
@@ -145,7 +153,7 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
   <section class="game" id="v-shengming" role="tabpanel" aria-labelledby="tab-shengming" hidden>
     <div class="stage">
       <div class="gw">
-        <p class="gt" id="g-title">初始盘面 <small>第 1–3 区、第 7–9 区；问号格颜色未知，按灰格计算</small></p>
+        <p class="gt" id="g-title">初始盘面 <small>第 1–3 区、第 7–9 区</small></p>
         <div class="gl" id="g-l1"></div><div id="g-s1" class="gs" aria-label="第 1 到 3 区盘面"></div>
         <div class="gl" id="g-l2"></div><div id="g-s2" class="gs" aria-label="第 7 到 9 区盘面"></div>
         <p class="gt">你的答案 <small>点格子标黄，再点一次取消</small></p>
@@ -161,6 +169,30 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
         <li>一直推演到盘面不再变化，在下方标出两个作答区域最终的黄格，形状和位置都要对。</li>
       </ol>
       <p class="hint">挑战一下：不用草稿纸，全凭心算。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 0 步：先把"一轮"算熟</h3>
+<p>对每个格子数周围 8 格里的黄格：灰格恰好 3 个 → 变黄；黄格 2 或 3 个 → 留下；其余情况 → 变灰（或保持灰）。<b>所有格子都按同一张旧盘面算，算完再一起更新</b>，不能边算边改。</p>
+<h3>第 1 步：先删"必死"的，最省力</h3>
+<ul><li>孤零零的一个黄格、只有两个挨着的黄格：下一轮一定全死。</li>
+<li>任何黄格周围只有 0 或 1 个黄格：必死。</li></ul>
+<p>第一轮通常能删掉一大半，剩下的才需要细算。</p>
+<h3>第 2 步：认识"永远不变"的图形，直接抄进答案</h3>
+<div class="mgs"><figure class="mg"><div style="grid-template-columns:repeat(2,12px)"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i></div><figcaption>方块</figcaption></figure><figure class="mg"><div style="grid-template-columns:repeat(4,12px)"><i class=""></i><i class="y"></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class="y"></i><i class=""></i></div><figcaption>蜂巢</figcaption></figure><figure class="mg"><div style="grid-template-columns:repeat(4,12px)"><i class=""></i><i class="y"></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class=""></i><i class="y"></i><i class=""></i></div><figcaption>面包</figcaption></figure><figure class="mg"><div style="grid-template-columns:repeat(3,12px)"><i class="y"></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i></div><figcaption>船</figcaption></figure><figure class="mg"><div style="grid-template-columns:repeat(3,12px)"><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i><i class="y"></i><i class=""></i></div><figcaption>浴缸</figcaption></figure></div>
+<p>最终答案几乎都由这些小图形组成，看到就不用再管它。</p>
+<h3>第 3 步：记住几个"一步变成谁"的小图形，可以跳着算</h3>
+<ul><li>横着 3 格一字 ⇄ 竖着 3 格一字，来回闪（周期 2，不会停）。</li>
+<li>L 形 3 格 → 下一轮补成 2×2 方块。</li>
+<li>一字 4 格 → 两轮后变成蜂巢。</li>
+<li>T 形 4 格 → 会长大、散开，要小心细算。</li></ul>
+<h3>第 4 步：分块处理，只盯"还在变"的地方</h3>
+<ul><li>两团黄格之间隔着 2 格以上的空白，下一轮互不影响，可以分开算。</li>
+<li>已经变成方块、蜂巢的部分不用再算，只追踪还在变的格子，脑子轻松很多。</li>
+<li>分区线不挡人：靠近分区线的格子，一定要连隔壁区一起数。</li></ul>
+<h3>第 5 步：交卷前自检</h3>
+<p>最终图案必须"不再变化"：你标的每个黄格周围要有 2 或 3 个黄格；每个灰格周围的黄格不能正好是 3 个。不满足就说明还没推完。</p>
+<h3>怎么练</h3>
+<p>先做第 7、8、9 区（几轮就稳定），再挑战第 1、2、3 区（要推很多轮）。做错了打开下面的"逐轮推演"，一轮一轮对照，找到自己从第几轮开始算偏。</p>
+</details>
       <div class="row">
         <select id="g-lvl" aria-label="题目"><option value="0">第 1 题 · 第 1、7 区</option><option value="1">第 2 题 · 第 2、8 区</option><option value="2">第 3 题 · 第 3、9 区</option></select>
         <button class="btn pri" id="g-new">新题</button>
@@ -203,6 +235,27 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
         <li>填满整个盘面、全部符合规则即完成。</li>
       </ol>
       <p class="hint">点格子后按数字键或下方的数字键盘，方向键移动，退格键清除。超出大小或被围死的块标红，刚好完整的块变绿。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>核心想法</h3>
+<p>每个数字都在说"我所在的这块有几格"。解题就是不断问：<b>这块还能往哪里长？哪里一定不能是这个数？</b></p>
+<h3>第 1 步：处理已经"够数"的块</h3>
+<p>比如两个 2 已经挨在一起，这块就满了：它四周的空格<b>一定不是 2</b>（否则块会变成 3 格）。给定的 1 也一样，四周都不能是 1。这一步能排除很多可能。</p>
+<h3>第 2 步：找"只有一条路"的数字</h3>
+<p>一个 3 如果只有一个方向的空格能去（其他方向被墙、边界或别的数字挡住），那一格就必须是 3。顺着这个思路一路延伸，经常能连续填出一串。</p>
+<h3>第 3 步：被围死的空格</h3>
+<p>一个空格四周全是已经完整的块（而且都不是 1），它只能自己成一块，也就是填 <b>1</b>。</p>
+<h3>第 4 步：同样的数字，合还是分？</h3>
+<ul><li>两个相同数字离得太远（中间要走的格子比数字还多），它们不可能是同一块。</li>
+<li>两个相同数字隔一格，如果连起来会超过数字（比如两个 2 中间夹一格，连起来就是 3 格），中间那格就<b>不能</b>是这个数。</li></ul>
+<h3>第 5 步：大数字找空间</h3>
+<p>一个 6 需要 6 格地方。如果它所在的空白区域被围起来、只剩 4 格，那么它必须往外突破，或者这个空间要分给别的小数字。</p>
+<h3>第 6 步：最后的空白区域</h3>
+<p>收尾时剩下一片空白，数一数它有几格：比如正好 4 格又没有别的数字能进去，就全部填 4。</p>
+<h3>小技巧</h3>
+<ul><li>先做小数字（1、2、3），它们限制最多、最好推。</li>
+<li>粗线两边的数字一定不同，可以直接用来排除。</li>
+<li>页面会把刚好完整的块标绿、出错的块标红，随时参考。</li></ul>
+</details>
       <div class="row">
         <select id="f-lvl" aria-label="题目"><option value="4">预设题 16×16</option><option value="0">随机 8×8</option><option value="1">随机 10×10</option><option value="2">随机 12×12</option><option value="3">随机 16×16</option></select>
         <button class="btn pri" id="f-new">新题</button>
@@ -231,6 +284,23 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
         <li>所有菱形都变绿即完成。</li>
       </ol>
       <p class="hint">用键盘时，Tab 键选中菱形，回车键旋转。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>最重要的一点：转自己，不改变自己的和</h3>
+<p>点一个菱形，它的 4 个球只是换了位置，<b>这个菱形自己的和不会变</b>。真正变的是<b>旁边</b>的菱形，因为它们和这个菱形共用了球。</p>
+<p>所以想让某个菱形变绿，要去转<b>它旁边</b>的菱形，把合适的球"送"进来。</p>
+<h3>第 1 步：先算差距</h3>
+<p>对每个红色菱形算一下"目标 − 当前和"。差 +40 说明需要把一个大约大 40 的球换进来；差 −15 说明要把大球换出去、换小球进来。</p>
+<h3>第 2 步：从角上开始</h3>
+<p>整个盘面四个角上的球只属于一个菱形，边上的球属于两个，中间的球属于四个。<b>角上的菱形牵连最少</b>，先把角落定下来，再往中间推。</p>
+<h3>第 3 步：找"一次交换就能解决"的配对</h3>
+<p>两个相邻菱形，一个差 +20、一个差 −20，往往说明它们之间换一个球就同时解决了。去转能让这两个球交换位置的那个菱形试试。</p>
+<h3>第 4 步：利用"转四次回原样"</h3>
+<p>每个菱形只有 4 种状态。转 3 次等于逆时针转 1 次。拿不准的时候可以转一圈，观察旁边菱形的和怎么变，再停在最好的位置。</p>
+<h3>小技巧</h3>
+<ul><li>已经变绿的菱形尽量别去碰它的邻居，除非为了解决更多的菱形。</li>
+<li>走错了就用"撤销"，比重来省时间。</li>
+<li>先用随机 3×3 练手，熟练后再做 4×4、5×5。</li></ul>
+</details>
       <div class="row">
         <select id="x-lvl" aria-label="题目"><option value="3">预设题 3×3</option><option value="0">随机 3×3</option><option value="1">随机 4×4</option><option value="2">随机 5×5</option></select>
         <button class="btn pri" id="x-new">新题</button>
@@ -259,6 +329,24 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
         <li>每个数字表示它周围 8 格里有几个雷。碎片全部放完、每个数字都对上、总雷数等于目标，即完成。</li>
       </ol>
       <p class="hint">数字周围的雷数对上时变浅，超出时变红。按 Esc 键取消选中。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>先理解题目</h3>
+<p>碎片上的数字都是"安全格"，数字表示它周围 8 格里有几个雷。你要做两件事：<b>把碎片放回正确位置</b>，再<b>在空格里标出所有雷</b>。</p>
+<h3>第 1 步：先放"最挑位置"的碎片</h3>
+<ul><li>大的、形状怪的碎片能放的位置少，先放。</li>
+<li>带 0 的碎片：0 周围 8 格都没有雷，周围只能是别的碎片或安全空格，很好定位。</li>
+<li>数字很大（5、6、7）的碎片：周围要有很多空格放雷，不能贴着别的碎片放。</li>
+<li>靠边、靠角的数字周围格子少：比如角上的 3，周围 3 格必须全是雷。</li></ul>
+<h3>第 2 步：用两条扫雷基本法则标雷</h3>
+<ul><li><b>数字 = 周围还没确定的格子数</b> → 这些格子全是雷。</li>
+<li><b>数字周围已经标够雷</b> → 剩下的格子都安全（不是雷）。</li></ul>
+<h3>第 3 步：比较相邻的两个数字</h3>
+<p>比如一个 1 和一个 2 挨着，它们共享大部分邻居。2 比 1 多出来的那个雷，一定在 2 独有的那几格里。这个"做减法"的技巧能解决很多卡住的局面。</p>
+<h3>第 4 步：用总雷数收尾</h3>
+<p>最后剩几格拿不准时，数一下已经标了几个雷、目标是几个，差几个就在剩下的格子里找几个。</p>
+<h3>放错了怎么办</h3>
+<p>如果某个数字怎么标都对不上（标红），多半是附近的碎片放错了位置：点它拿起来，换个位置再试。</p>
+</details>
       <div class="row">
         <select id="l-lvl" aria-label="难度"><option value="0">随机 8×8 · 10 个雷</option><option value="1">随机 10×10 · 16 个雷</option><option value="2">随机 12×12 · 24 个雷</option></select>
         <button class="btn pri" id="l-new">新题</button>
@@ -283,7 +371,7 @@ nav>*,.row>*,.stat>*,.tray>*,.gans>*,.code>*{margin:4px}
 </main>
 
 <footer class="band">
-  <p>生命游戏：标问号的格子颜色未知，按灰格计算；没有给出的区域按全灰计算，盘面左右两端以外也按灰格处理，不首尾相连。</p>
+  <p>生命游戏：没有给出的区域按全灰计算，盘面左右两端以外也按灰格处理，不首尾相连。</p>
   <p>拼图扫雷的碎片不能旋转。数字分区和拼图扫雷的判定只看是否符合规则，所以可能有不止一种解法。</p>
 </footer>
 
@@ -654,7 +742,7 @@ function stripG(el,lab,first,st,showMark){
   for(let r=0;r<GH;r++)for(let c=0;c<30;c++){
     const k=first+(c/10|0),i=r*GW+(first-1)*10+c,mk=showMark?h.mark[i]:0;
     const cl=[st[i]?'y':(k===m.a||k===m.b)?'t':'',c%10===0&&c?'b':'',''].filter(Boolean).join(' ');
-    html+=`<i class="${cl}"${mk===2?' title=""':''}>${mk===1?'?':''}</i>`;
+    html+=`<i class="${cl}"${mk===2?' title=""':''}></i>`;
   }
   el.innerHTML=html;
 }
@@ -662,7 +750,7 @@ function renderG(){
   const p=P.shengming,o=S.g.shengming,h=p.h,last=h.hist.length-1,t=Math.min(simT,last),st=h.hist[t];
   stripG($('g-s1'),$('g-l1'),1,st,t===0);
   stripG($('g-s2'),$('g-l2'),7,st,t===0);
-  $('g-title').innerHTML=t===0?'初始盘面 <small>第 1–3 区、第 7–9 区；问号格颜色未知，按灰格计算</small>':`推演第 ${t} 轮${t===last?'（最终）':''} <small>第 1–3 区、第 7–9 区</small>`;
+  $('g-title').innerHTML=t===0?'初始盘面 <small>第 1–3 区、第 7–9 区</small>':`推演第 ${t} 轮${t===last?'（最终）':''} <small>第 1–3 区、第 7–9 区</small>`;
   $('g-gen').textContent=`现在显示第 ${t} 轮。整个盘面推演 ${last} 轮后不再变化。`;
   $('g-ans').innerHTML=[p.m.a,p.m.b].map((k,j)=>`<figure><figcaption>第 ${k} 区</figcaption><div class="ga" data-j="${j}">${o.a.slice(j*150,j*150+150).map((x,q)=>`<button data-q="${j*150+q}" class="${x?'y':''}" aria-pressed="${!!x}" aria-label="第 ${k} 区第${(q/10|0)+1}行第${q%10+1}列"></button>`).join('')}</div></figure>`).join('');
   $('g-wrong').textContent=o.wr;

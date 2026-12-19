@@ -160,6 +160,7 @@ footer p{margin:0 0 6px;max-width:80ch}
         <button class="btn" id="h-reset">重来</button>
         <button class="btn" id="h-check">检查</button>
         <button class="btn" id="h-copy">复制题号</button>
+        <button class="btn" id="h-ans">看答案</button>
       </div>
       <p class="stat"><span>用时 <b id="h-time">0:00</b></span><span>题号 <b id="h-code"></b></span></p>
       <p id="h-msg" class="msg" role="status"></p>
@@ -466,6 +467,16 @@ function fmt(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+(s%60<10?
 function tick(){$('h-time').textContent=fmt(curElapsed());}
 function newSeed(){return 1+Math.floor(Math.random()*99999);}
 function parseCode(t){var m=/^\s*H\s*([0-3])\s*-\s*(\d{1,6})\s*$/i.exec(t||'');if(!m)return null;var l=+m[1],s=+m[2];if(l>0&&s<1)return null;return {lv:l,seed:l===0?1:s};}
+function showAnswer(){
+  var sol=P.sol,extra='';
+  if(!sol){var res=solve(P.n,P.clues,1,5e6);if(!res.sols.length){msg('warn','暂时算不出答案。');return;}sol=res.sols[0];extra='这道预设题有很多种合格的圈（共 206 种），这里显示其中一种；你画的其他合格的圈也算对。';}
+  var cnt=cellCounts(G,sol);
+  ed=[];for(var e=0;e<G.NE;e++)ed.push(sol[e]===1?1:0);
+  gv={};for(var i=0;i<P.gray.length;i++)gv[P.gray[i]]=cnt[P.gray[i]];
+  hist=[];marks=null;done=true;elapsed=curElapsed();draw();save();
+  var gs=[];for(i=0;i<P.gray.length;i++)gs.push(LET.charAt(i)+'='+cnt[P.gray[i]]);
+  msg('','答案已显示：灰格 '+gs.join('，')+'。'+extra+'想自己再做一遍，点「重来」。');
+}
 function init(){
   renderMinis();
   $('h-wrap').addEventListener('click',onBoard,false);
@@ -475,6 +486,7 @@ function init(){
   $('h-undo').addEventListener('click',function(){if(done||!hist.length)return;var h=hist.pop();if(h.e!==undefined)ed[h.e]=h.p;else{if(h.p===undefined)delete gv[h.g];else gv[h.g]=h.p;}changed();msg('','');},false);
   $('h-reset').addEventListener('click',function(){load(lv,seed);},false);
   $('h-check').addEventListener('click',check,false);
+  $('h-ans').addEventListener('click',showAnswer,false);
   $('h-copy').addEventListener('click',function(){var c=codeOf(),okm='已复制题号 '+c+'，发给朋友后在页面底部载入。';
     var fallback=function(){var ta=document.createElement('textarea');ta.value=c;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);msg('',ok?okm:'题号是 '+c+'，请手动记下。');};
     try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(function(){msg('',okm);},fallback);}else fallback();}catch(e){fallback();}},false);

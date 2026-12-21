@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="迷路的箱子">
+<title>迷路的箱子 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的迷路的箱子谜题：轮流操控三层迷宫里的小人推箱子，借助楼层间的传送点，把彩色箱子送到对应目标。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 迷路的箱子 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.floors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+@media(max-width:620px){.floors{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.fl{width:100%;max-width:330px;border-radius:14px;border:3px solid var(--line);padding:8px;background:var(--card);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.fl.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,79,58,.25)}
+.fl h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.fl h3 small{font-weight:400;color:var(--mut);font-size:13px}
+.fl h3 i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.mz{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:#8d7a5a;padding:3px;border-radius:8px}
+.c{position:relative;background:#f2e5c6;border-radius:3px;padding-bottom:100%;height:0}
+.c.w{background:#5b4a33;background:linear-gradient(135deg,#6b5940,#4a3b28)}
+.c>*{position:absolute;left:0;top:0;width:100%;height:100%}
+.c svg{overflow:visible}
+.c .tg{left:12%;top:12%;width:76%;height:76%;border:3px solid;border-radius:4px;opacity:.85}
+.c .bx{left:10%;top:10%;width:80%;height:80%;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 2px 0 rgba(0,0,0,.3)}
+.c .bx.ok{box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 0 0 3px #fff,0 0 8px 3px rgba(24,168,101,.9)}
+.c .bx::before,.c .bx::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:2px;margin-top:-1px;background:rgba(0,0,0,.3);transform:rotate(45deg)}
+.c .bx::after{transform:rotate(-45deg)}
+.c .nm{left:auto;top:auto;right:1px;bottom:0;width:auto;height:auto;font-size:10px;font-weight:800;line-height:1;color:#3b2f1e}
+.c .nm.tl{right:auto;bottom:auto;left:2px;top:1px}
+.c .dp{left:8%;top:8%;width:84%;height:84%;border:2px dashed;border-radius:4px}
+.c .flash{animation:fl .7s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 0 rgba(255,255,255,.95)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+.dpad{position:sticky;bottom:8px;z-index:5;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.dp-grid{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:4px}
+.dp-grid .btn{padding:0;min-height:44px;font-size:20px;font-weight:800}
+.lsel{display:flex;gap:6px}
+.lsel .btn{min-width:48px;padding:0 8px;font-weight:700}
+.lsel .btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pairs{width:100%;font-size:13px;color:var(--mut);margin:0;padding-left:1.2em}
+.pairs li{margin:2px 0}
+.pairs b{display:inline-block;min-width:1.5em;text-align:center;border-radius:6px;color:#fff;padding:0 3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);width:100%;align-items:center}
+.legend svg{vertical-align:-4px;margin-right:3px}
+#selftest{white-space:pre-wrap;font-size:12px;color:#fff}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*,.legend>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>迷路的箱子</h1>
+  <p>三层迷宫，每层一个小人。你轮流操控他们推箱子，借助楼层之间的传送点，把每个彩色箱子送到同色目标格。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-xiangzi">
+    <div class="stage">
+      <p class="ttl" id="b-title">关卡</p>
+      <div class="floors" id="b-floors"></div>
+      <div class="legend" id="b-legend"></div>
+      <ol class="pairs" id="b-pairs"></ol>
+      <div class="dpad" aria-label="操作">
+        <div class="lsel" id="b-lsel"><button class="btn" data-l="0" type="button">1层</button><button class="btn" data-l="1" type="button">2层</button><button class="btn" data-l="2" type="button">3层</button></div>
+        <div class="dp-grid" id="b-dpad">
+          <span></span><button class="btn" data-d="0" type="button" aria-label="上">▲</button><span></span>
+          <button class="btn" data-d="3" type="button" aria-label="左">◀</button><button class="btn" data-d="2" type="button" aria-label="下">▼</button><button class="btn" data-d="1" type="button" aria-label="右">▶</button>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <h2>迷路的箱子</h2>
+      <ol class="rules">
+        <li>三层迷宫并排摆着，每层有一个小人。点某一层（或按 1/2/3、下方「1层/2层/3层」）切换到这层，用方向键或屏幕方向按钮走路。</li>
+        <li>小人走到箱子旁边再往前走，就把箱子推一格。只能推不能拉，一次只能推一个，箱子前面是墙或别的箱子就推不动。</li>
+        <li>把每个彩色箱子推到<b>同色的目标框</b>里（可能在别的楼层），全部到位就过关。</li>
+        <li><b>传送</b>：相邻两层之间有编号相同的一组「传送点（螺旋）→ 落点（虚线框）」，激活点（圆环）和落点在同一层。只要<b>箱子在传送点上</b>、<b>另一层的小人站在对应激活点上</b>、而且落点空着，这两件事同时成立的那一刻（不管谁后到），箱子立刻传送到落点。传送是单向的。</li>
+        <li>总步数 = 三个小人走的步数之和（推箱子也算一步）。每关的「参考步数」是程序求解器找到的走法，能追平或打破它就很厉害了。</li>
+      </ol>
+      <p class="hint">「提示」会告诉你下一步该动哪一层、往哪走；「看答案」从当前局面自动走完。撤销不限次数。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>1. 先想清楚每个箱子要经过哪些楼层</h3>
+<p>看箱子颜色，找到同色目标在哪一层。如果在别的层，就顺着传送编号往回找：它要先被推上哪个传送点、落到哪个落点、再推到哪。把每个箱子的「路线」想好，再动手。</p>
+<h3>2. 激活点要另一层的人先站好</h3>
+<p>传送需要两个人配合。通常让<b>接收层</b>的小人先走到激活点等着，再让发送层的人把箱子推上传送点——箱子一到就自动传过去，不用来回切换。反过来也行，只要两件事都成立就会传送。</p>
+<p>注意：如果接收层的小人一直站在激活点上，以后有箱子路过那个传送点也会被传走；不想传送时让他先离开。</p>
+<h3>3. 别把箱子推到墙角</h3>
+<p>箱子推进墙角（两面挨墙）就再也推不出来了，除非那里正好是它的目标或传送点。贴着墙的箱子也只能沿墙推。推之前先确认：从落点出发，箱子还能被推到目标吗？小人能绕到箱子的另一边吗？</p>
+<h3>4. 省步数的小技巧</h3>
+<ul><li>三个人的步数是加在一起的，谁先走都一样，关键是别走冤枉路。</li>
+<li>落点在哪，接收层的小人就提前在附近等着，箱子一落下来就能接着推。</li></ul>
+<h3>小例子</h3>
+<p class="eg">第1层: 小人 . 红箱 . ①传送点
+第2层: ①落点 . . 红目标
+       ①激活点在第2层左下角</p>
+<p>第 2 层小人先走到①激活点站好；第 1 层小人把红箱向右推两格到①传送点，箱子瞬间落到第 2 层①落点；第 2 层小人走到箱子左边，再向右推三格进红目标框。</p>
+</details>
+      <div class="row">
+        <select id="b-lvl" aria-label="关卡"></select>
+        <button class="btn pri" id="b-next">下一关</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="b-undo">撤销</button>
+        <button class="btn" id="b-reset">重来</button>
+        <button class="btn" id="b-hint">提示</button>
+        <button class="btn" id="b-ans">看答案</button>
+        <button class="btn" id="b-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="b-time">0:00</b></span><span>总步数 <b id="b-steps">0</b></span><span>参考 <b id="b-ref">0</b></span><span>题号 <b id="b-code"></b></span></p>
+      <p class="stat" id="b-per" style="margin-top:0"></p>
+      <p id="b-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 B2-1" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest"></pre>
+</main>
+
+<footer class="band">
+  <p>关卡为手工设计，每关都用程序求解器验证过可以完成，「参考步数」就是求解器找到的走法的步数（接近最优，不保证是最少）。题号 B1-x 是教学关，B2-x、B3-x 难度递增。</p>
+  <p>规则为练习改编版：节目里是三位选手各操作一层、同时协作；这里改成一个人轮流操控三层，楼层之间的传送改为「传送点 + 激活点 + 落点」的单向规则。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var N=7,NN=49;
+var BOXC={r:'#e5383b',b:'#2f6ef0',g:'#18a865',y:'#f2b705'},BOXN={r:'红',b:'蓝',g:'绿',y:'黄'};
+var PC=['#ff8c42','#14b8a6','#8b5cf6'],PN=['橙衣','青衣','紫衣'];
+var PAIRC=['#0891b2','#db2777','#ea580c','#65a30d'];
+var DR=[-1,0,1,0],DC=[0,1,0,-1],DN=['上','右','下','左'],DCH='URDL';
+// 关卡：地图 # 墙 . 空地 @ 小人 小写=箱子 大写=目标；tp:[发送层,传送点r,c, 接收层,激活点r,c, 落点r,c]
+var LEVELS=[
+{id:'B1-1',ref:22,name:'教学 1：第一次传送',
+ m:[['##...##','.@.....','.......','..r....','....#..','.......','##...##'],
+    ['##...##','.......','.R.....','.......','.......','.@.....','##...##'],
+    ['##...##','.B.....','.......','.......','.b.....','.....@.','##...##']],
+ tp:[[0,3,5,1,5,5,2,3]]},
+{id:'B1-2',ref:34,name:'教学 2：往下层送',
+ m:[['.......','.......','..g....','.......','....G..','.@.....','.......'],
+    ['.......','.......','...#...','...#...','.....Y.','@......','.......'],
+    ['.......','.@..#..','....#..','.y..#..','.......','.......','.......']],
+ tp:[[2,5,4,1,6,3,1,4]]},
+{id:'B2-1',ref:35,name:'接力：一路送到三层',
+ m:[['#.....#','.......','..#....','.@.r...','..#....','.......','#.....#'],
+    ['.......','.#...#.','.......','...@...','.......','.#...#.','.......'],
+    ['.......','.......','.#...#.','.......','.#...#.','...R...','@......']],
+ tp:[[0,3,5,1,0,3,3,1],[1,3,5,2,6,6,1,3]]},
+{id:'B2-2',ref:44,name:'交换：两层互相帮忙',
+ m:[['.......','...#...','.r.....','...#...','...B...','..@....','.......'],
+    ['.......','...#...','.....b.','...#...','...R...','....@..','.......'],
+    ['###.###','#.....#','#.....#','#..#..#','#.....#','#.@...#','#######']],
+ tp:[[0,2,5,1,6,6,4,1],[1,2,1,0,6,0,4,5]]},
+{id:'B2-3',ref:46,name:'先清落点',
+ m:[['.......','.@.....','.##.##.','..r....','.##.##.','.......','.......'],
+    ['...#...','...#...','.....b.','...#...','...#...','.....R.','@......'],
+    ['.......','.......','.......','.......','...B...','.......','...@...']],
+ tp:[[0,3,5,1,0,6,2,5],[1,2,1,2,6,6,1,3]]},
+{id:'B3-1',ref:45,name:'窄道',
+ m:[['#######','#@....#','#.#.#.#','#.r...#','#.#.#.#','#.....#','#######'],
+    ['#######','#@....#','#.#.#.#','#..y..#','#.#.#.#','#..R..#','#######'],
+    ['#######','#....Y#','#.###.#','#.....#','#.#.#.#','#....@#','#######']],
+ tp:[[0,5,3,1,5,5,3,3],[1,3,1,2,5,1,1,2]]},
+{id:'B3-2',ref:49,name:'三色轮转',
+ m:[['.......','.@.#...','...#...','.r.#.G.','.......','.......','.......'],
+    ['.......','.......','.g.#.B.','...#...','.@.....','.......','.......'],
+    ['.......','...#...','.R.#.b.','...#...','...#.@.','.......','.......']],
+ tp:[[0,4,1,1,6,6,4,5],[1,4,5,2,0,0,1,1],[1,1,1,0,6,0,5,5],[2,4,4,1,6,3,4,4]]},
+{id:'B3-3',ref:58,name:'绕远路',
+ m:[['.......','.@.....','...r...','.......','.##.##.','.......','.......'],
+    ['.......','.......','.#.#.#.','.......','.......','.B.....','.@.....'],
+    ['.......','.......','.....R.','.......','..b....','.......','...@...']],
+ tp:[[0,5,3,1,6,6,1,1],[1,4,4,2,6,0,2,2],[2,4,5,1,0,6,5,4]]}
+];
+/*LEVELS*/
+function parse(lv){
+  var P=[0,0,0],B=[],T=[],W=[],l,r,c;
+  for(l=0;l<3;l++){var wl=[];for(r=0;r<N;r++)for(c=0;c<N;c++){
+    var ch=lv.m[l][r].charAt(c),p=r*N+c;wl.push(ch==='#');
+    if(ch==='@')P[l]=p;else if(/[rbgy]/.test(ch))B.push([l,p,ch]);else if(/[RBGY]/.test(ch))T.push([l,p,ch.toLowerCase()]);}
+    W.push(wl)}
+  var tp=[];for(var i=0;i<lv.tp.length;i++){var t=lv.tp[i];tp.push({a:t[0],t:t[1]*N+t[2],b:t[3],act:t[4]*N+t[5],d:t[6]*N+t[7],n:i})}
+  var G={W:W,T:T,tp:tp,P0:P,B0:B,bd:{}};
+  for(i=0;i<T.length;i++)if(!G.bd[T[i][2]])G.bd[T[i][2]]=boxDist(G,T[i][2]);
+  return G;
+}
+// 箱子到同色目标的最少推动次数（忽略其他箱子，传送算 0 步），用作 A* 下界和死局判断
+function boxDist(G,col){
+  var INF=1e9,dist=[],dq=[],i,l,r,c,d;for(i=0;i<3*NN;i++)dist.push(INF);
+  for(i=0;i<G.T.length;i++)if(G.T[i][2]===col){var k=G.T[i][0]*NN+G.T[i][1];dist[k]=0;dq.push(k)}
+  var head=0;
+  while(head<dq.length){
+    var u=dq[head++],ul=(u/NN)|0,up=u%NN,ur=(up/N)|0,uc=up%N;
+    for(i=0;i<G.tp.length;i++){var t=G.tp[i];if(t.b===ul&&t.d===up){var v=t.a*NN+t.t;if(dist[v]>dist[u]){dist[v]=dist[u];dq.splice(head,0,v)}}}
+    for(d=0;d<4;d++){var xr=ur-DR[d],xc=uc-DC[d],pr=xr-DR[d],pc=xc-DC[d];
+      if(isWall(G,ul,xr,xc)||isWall(G,ul,pr,pc))continue;var x=ul*NN+xr*N+xc;
+      if(dist[x]>dist[u]+1){dist[x]=dist[u]+1;dq.push(x)}}
+  }
+  return dist;
+}
+function hval(G,B,P){
+  var h=0,need=[1e9,1e9,1e9],i,j;
+  for(i=0;i<B.length;i++){var b=B[i],dd=G.bd[b[2]];var v=dd?dd[b[0]*NN+b[1]]:1e9;if(v>=1e9)return -1;h+=v;
+    if(v>0&&P){var onTp=false;for(j=0;j<G.tp.length;j++)if(G.tp[j].a===b[0]&&G.tp[j].t===b[1])onTp=true;
+      if(!onTp){var pp=P[b[0]],md=Math.abs(((pp/N)|0)-((b[1]/N)|0))+Math.abs(pp%N-b[1]%N)-1;if(md<need[b[0]])need[b[0]]=md}}}
+  for(i=0;i<3;i++)if(need[i]<1e9)h+=need[i];
+  return h;
+}
+function boxAt(B,l,p){for(var i=0;i<B.length;i++)if(B[i][0]===l&&B[i][1]===p)return i;return -1}
+function cloneB(B){var o=[];for(var i=0;i<B.length;i++)o.push([B[i][0],B[i][1],B[i][2]]);return o}
+function isWall(G,l,r,c){return r<0||c<0||r>=N||c>=N||G.W[l][r*N+c]}
+function tele(G,P,B,log){
+  for(var guard=0;guard<10;guard++){
+    var ch=false;
+    for(var i=0;i<G.tp.length;i++){var t=G.tp[i],bi=boxAt(B,t.a,t.t);
+      if(bi>=0&&P[t.b]===t.act&&boxAt(B,t.b,t.d)<0&&P[t.b]!==t.d){B[bi][0]=t.b;B[bi][1]=t.d;ch=true;if(log)log.push(t)}}
+    if(!ch)break;
+  }
+}
+// 走一步：返回 0 撞墙/推不动，1 走，2 推
+function step(G,P,B,l,d,log){
+  var p=P[l],r=(p/N)|0,c=p%N,nr=r+DR[d],nc=c+DC[d];
+  if(isWall(G,l,nr,nc))return 0;
+  var np=nr*N+nc,bi=boxAt(B,l,np),res=1;
+  if(bi>=0){var br=nr+DR[d],bc=nc+DC[d];if(isWall(G,l,br,bc)||boxAt(B,l,br*N+bc)>=0)return 0;B[bi][1]=br*N+bc;res=2}
+  P[l]=np;tele(G,P,B,log);return res;
+}
+function onTarget(G,b){for(var i=0;i<G.T.length;i++){var t=G.T[i];if(t[0]===b[0]&&t[1]===b[1]&&t[2]===b[2])return true}return false}
+function won(G,B){for(var i=0;i<B.length;i++)if(!onTarget(G,B[i]))return false;return true}
+function deadBox(G,b){
+  if(onTarget(G,b))return false;
+  for(var i=0;i<G.tp.length;i++)if(G.tp[i].a===b[0]&&G.tp[i].t===b[1])return false;
+  var l=b[0],r=(b[1]/N)|0,c=b[1]%N;
+  return (isWall(G,l,r-1,c)||isWall(G,l,r+1,c))&&(isWall(G,l,r,c-1)||isWall(G,l,r,c+1));
+}
+function quick(G,P,B){return solve(G,P,B,30000,3)||solve(G,P,B,80000,8)}
+function keyOf(P,B){var s=[];for(var i=0;i<B.length;i++)s.push(B[i][0]+'.'+B[i][1]+B[i][2]);s.sort();return P.join(',')+'|'+s.join(',')}
+// 求解器：Dijkstra，宏动作 = 某层小人沿最短路走到推箱位置再推一格 / 走到激活点 / 走一步
+function solve(G,P0,B0,limit,w){
+  limit=limit||400000;w=w||1;
+  var heap=[],seen={},cnt=0;
+  function lt(x,y){return x.f<y.f||(x.f===y.f&&x.g>y.g)}
+  function push(it){heap.push(it);var i=heap.length-1;while(i>0){var pa=(i-1)>>1;if(heap[pa].f<heap[i].f||(heap[pa].f===heap[i].f&&heap[pa].g>=heap[i].g))break;var t=heap[pa];heap[pa]=heap[i];heap[i]=t;i=pa}}
+  function pop(){var top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;var i=0;for(;;){var a=2*i+1,b=a+1,m=i;if(a<heap.length&&lt(heap[a],heap[m]))m=a;if(b<heap.length&&lt(heap[b],heap[m]))m=b;if(m===i)break;var t=heap[m];heap[m]=heap[i];heap[i]=t;i=m}}return top}
+  var best={},k0=keyOf(P0,B0),h0=hval(G,B0,P0);if(h0<0)return null;best[k0]=0;push({g:0,f:w*h0,P:P0.slice(),B:cloneB(B0),k:k0,par:null,mv:null});
+  while(heap.length){
+    var s=pop();if(seen[s.k])continue;seen[s.k]=1;cnt++;
+    if(won(G,s.B)){var path=[],x=s;while(x.par){path.unshift(x.mv);x=x.par}var flat=[];for(var q=0;q<path.length;q++)for(var z=0;z<path[q].d.length;z++)flat.push([path[q].l,path[q].d[z]]);return {cost:s.g,moves:flat,n:cnt}}
+    if(cnt>limit)return null;
+    for(var l=0;l<3;l++){
+      // 当前能触发传送的激活点（只能作为终点，不能路过）
+      var trig={};for(var i=0;i<G.tp.length;i++){var t=G.tp[i];if(t.b===l&&boxAt(s.B,t.a,t.t)>=0&&boxAt(s.B,t.b,t.d)<0)trig[t.act]=1}
+      var dist={},prev={},qq=[s.P[l]];dist[s.P[l]]=0;
+      for(var h=0;h<qq.length;h++){var p=qq[h];if(p!==s.P[l]&&trig[p])continue;var r=(p/N)|0,c=p%N;
+        for(var d=0;d<4;d++){var nr=r+DR[d],nc=c+DC[d];if(isWall(G,l,nr,nc))continue;var np=nr*N+nc;if(dist[np]!==undefined||boxAt(s.B,l,np)>=0)continue;dist[np]=dist[p]+1;prev[np]=[p,d];qq.push(np)}}
+      var goals=[];
+      for(i=0;i<G.tp.length;i++)if(G.tp[i].b===l&&dist[G.tp[i].act]!==undefined&&G.tp[i].act!==s.P[l])goals.push([G.tp[i].act,-1]);
+      var pr=(s.P[l]/N)|0,pc=s.P[l]%N;
+      var onAct=false;for(i=0;i<G.tp.length;i++)if(G.tp[i].b===l&&G.tp[i].act===s.P[l])onAct=true;
+      if(onAct)for(d=0;d<4;d++){var ar=pr+DR[d],ac=pc+DC[d];if(!isWall(G,l,ar,ac)&&boxAt(s.B,l,ar*N+ac)<0)goals.push([ar*N+ac,-1])}
+      for(var bi=0;bi<s.B.length;bi++){if(s.B[bi][0]!==l)continue;var br=(s.B[bi][1]/N)|0,bc=s.B[bi][1]%N;
+        for(d=0;d<4;d++){var sr=br-DR[d],sc=bc-DC[d],tr=br+DR[d],tc=bc+DC[d];
+          if(isWall(G,l,sr,sc)||isWall(G,l,tr,tc)||boxAt(s.B,l,tr*N+tc)>=0)continue;var sp=sr*N+sc;
+          if(dist[sp]===undefined||(trig[sp]&&sp!==s.P[l]))continue;goals.push([sp,d])}}
+      for(var gi=0;gi<goals.length;gi++){
+        var gp=goals[gi][0],pd=goals[gi][1];if(dist[gp]===undefined)continue;
+        var ds=[],cur=gp;while(cur!==s.P[l]){ds.unshift(prev[cur][1]);cur=prev[cur][0]}
+        if(pd>=0)ds.push(pd);
+        if(!ds.length)continue;
+        var P=s.P.slice(),B=cloneB(s.B),ok=true;
+        for(var z2=0;z2<ds.length;z2++){if(!step(G,P,B,l,ds[z2],null)){ok=false;break}}
+        if(!ok)continue;
+        var hv=hval(G,B,P);if(hv<0)continue;
+        var k=keyOf(P,B),g=s.g+ds.length;
+        if(seen[k]||(best[k]!==undefined&&best[k]<=g))continue;best[k]=g;
+        push({g:g,f:g+w*hv,P:P,B:B,k:k,par:s,mv:{l:l,d:ds}});
+      }
+    }
+  }
+  return null;
+}
+
+var $=function(id){return document.getElementById(id)};
+var qs=location.search||'';
+var KEY='xiangzi-v1',D=null,LI=0,G=null,S=null,cur=0,hist=[],playing=false,flash=[];
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function msg(t,c){var m=$('b-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+var SPIRAL='<svg viewBox="0 0 24 24"><path d="M12 12m0 0a1.5 1.5 0 1 1 1.5 1.5a3 3 0 1 1 -3 -3a4.5 4.5 0 1 1 4.5 4.5a6 6 0 1 1 -6 -6a7.5 7.5 0 1 1 7.5 7.5" fill="none" stroke="COL" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function cellHTML(l,p){
+  var h='',i,t;
+  for(i=0;i<G.T.length;i++){t=G.T[i];if(t[0]===l&&t[1]===p)h+='<span class="tg" style="border-color:'+BOXC[t[2]]+';background:'+BOXC[t[2]]+'22"></span>'}
+  for(i=0;i<G.tp.length;i++){t=G.tp[i];var pc=PAIRC[t.n];
+    if(t.a===l&&t.t===p)h+=SPIRAL.replace('COL',pc)+'<span class="nm" style="color:'+pc+'">'+(t.n+1)+'</span>';
+    if(t.b===l&&t.act===p)h+='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="'+pc+'33" stroke="'+pc+'" stroke-width="2.5"/><circle cx="12" cy="12" r="3.5" fill="'+pc+'"/></svg><span class="nm" style="color:'+pc+'">'+(t.n+1)+'</span>';
+    if(t.b===l&&t.d===p)h+='<span class="dp" style="border-color:'+pc+'"></span><span class="nm tl" style="color:'+pc+'">'+(t.n+1)+'</span>';
+  }
+  var bi=boxAt(S.B,l,p);
+  if(bi>=0){var b=S.B[bi];h+='<span class="bx'+(onTarget(G,b)?' ok':'')+(flash.indexOf(l*NN+p)>=0?' flash':'')+'" style="background:'+BOXC[b[2]]+'" title="'+BOXN[b[2]]+'箱"></span>'}
+  if(S.P[l]===p)h+='<svg viewBox="0 0 24 24" aria-label="小人"><circle cx="12" cy="7.5" r="4.2" fill="'+PC[l]+'" stroke="#2b2116" stroke-width="1.4"/><path d="M5 21c0-5 3-8 7-8s7 3 7 8z" fill="'+PC[l]+'" stroke="#2b2116" stroke-width="1.4"/></svg>';
+  return h;
+}
+function build(){
+  var f=$('b-floors'),html='',l,p;
+  for(l=0;l<3;l++){
+    html+='<div class="fl" data-l="'+l+'" role="group" aria-label="第'+(l+1)+'层"><h3><span><i style="background:'+PC[l]+'"></i>第 '+(l+1)+' 层</span><small id="b-st'+l+'"></small></h3><div class="mz">';
+    for(p=0;p<NN;p++)html+='<div class="c'+(G.W[l][p]?' w':'')+'" data-p="'+p+'"></div>';
+    html+='</div></div>';
+  }
+  f.innerHTML=html;
+  var ph='';
+  for(var i=0;i<G.tp.length;i++){var t=G.tp[i];ph+='<li><b style="background:'+PAIRC[i]+'">'+(i+1)+'</b> 第 '+(t.a+1)+' 层传送点 → 第 '+(t.b+1)+' 层落点；要第 '+(t.b+1)+' 层小人站在激活点 '+(i+1)+' 上</li>'}
+  $('b-pairs').innerHTML=ph;
+  var lg='<span>'+SPIRAL.replace('COL','#0891b2').replace('<svg ','<svg width="18" height="18" ')+'传送点</span>'+
+    '<span><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#0891b233" stroke="#0891b2" stroke-width="2.5"/><circle cx="12" cy="12" r="3.5" fill="#0891b2"/></svg>激活点</span>'+
+    '<span><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="#0891b2" stroke-width="2" stroke-dasharray="4 3"/></svg>落点</span>'+
+    '<span><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#e5383b22" stroke="#e5383b" stroke-width="3"/></svg>目标框</span>'+
+    '<span><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#e5383b"/></svg>箱子</span>'+
+    '<span>同一个数字 = 同一组传送</span>';
+  $('b-legend').innerHTML=lg;
+}
+function render(){
+  for(var l=0;l<3;l++){
+    var fl=$('b-floors').childNodes[l];fl.className='fl'+(l===cur?' on':'');
+    var cs=fl.lastChild.childNodes;for(var p=0;p<NN;p++)if(!G.W[l][p])cs[p].innerHTML=cellHTML(l,p);
+    $('b-st'+l).textContent=S.steps[l]+' 步';
+  }
+  var bs=$('b-lsel').childNodes;for(var i=0;i<bs.length;i++)bs[i].className='btn'+(i===cur?' on':'');
+  $('b-steps').textContent=S.steps[0]+S.steps[1]+S.steps[2];
+  $('b-ref').textContent=LEVELS[LI].ref;
+  $('b-time').textContent=fmt(S.t);
+  $('b-code').textContent=LEVELS[LI].id;
+  var bd=D.best[LEVELS[LI].id];
+  $('b-per').innerHTML='<span>当前操控 <b style="color:'+PC[cur]+'">第 '+(cur+1)+' 层</b></span>'+(bd?'<span>本关最好 <b>'+bd+'</b> 步</span>':'');
+  flash=[];
+}
+function setCur(l){if(l<0||l>2)return;cur=l;render()}
+function load(i,state){
+  if(i<0||i>=LEVELS.length)return false;
+  LI=i;G=parse(LEVELS[i]);
+  S={P:G.P0.slice(),B:cloneB(G.B0),steps:[0,0,0],t:0,done:false,moves:[]};
+  hist=[];cur=0;playing=false;
+  build();
+  if(state&&Object.prototype.toString.call(state.moves)==='[object Array]'){
+    for(var k=0;k<state.moves.length;k++){var mv=state.moves[k];if(!mv||mv.length!==2||!doStep(mv[0],mv[1],true))break}
+    S.t=+state.t||0;
+  }
+  D.lv=i;D.S=S;$('b-lvl').value=String(i);
+  $('b-title').textContent=LEVELS[i].id+'　'+LEVELS[i].name;
+  render();
+  if(won(G,S.B)){S.done=true;msg('这关已经完成了，用时 '+fmt(S.t)+'，'+total()+' 步。点「下一关」继续。','win')}else msg('');
+  save();return true;
+}
+function total(){return S.steps[0]+S.steps[1]+S.steps[2]}
+function doStep(l,d,quiet){
+  var snap={P:S.P.slice(),B:cloneB(S.B),steps:S.steps.slice(),n:S.moves.length},log=[];
+  var res=step(G,S.P,S.B,l,d,log);
+  if(!res)return false;
+  hist.push(snap);S.steps[l]++;S.moves.push([l,d]);
+  if(!quiet){
+    for(var i=0;i<log.length;i++)flash.push(log[i].b*NN+log[i].d);
+    cur=l;render();
+    if(log.length){var t=log[0];msg('传送！箱子从第 '+(t.a+1)+' 层传到了第 '+(t.b+1)+' 层的落点 '+(t.n+1)+'。')}
+    else if(!playing)msg('');
+    checkWin();save();
+  }
+  return true;
+}
+function checkWin(){
+  if(S.done||!won(G,S.B))return;
+  S.done=true;var id=LEVELS[LI].id,tt=total(),ref=LEVELS[LI].ref;
+  if(S.cheat){render();return}
+  var nb=!D.best[id]||tt<D.best[id];if(nb)D.best[id]=tt;
+  msg('过关！'+tt+' 步（参考 '+ref+' 步）'+(tt<ref?'，比参考还少，太强了':(tt===ref?'，追平参考步数':''))+'，用时 '+fmt(S.t)+'。','win');
+  render();
+}
+function move(d){
+  if(playing)return;
+  if(S.done){msg('这关已经完成了。点「重来」再玩一次，或「下一关」。');return}
+  if(!doStep(cur,d,false))msg('第 '+(cur+1)+' 层：往'+DN[d]+'走不动（墙，或箱子推不动）。');
+}
+$('b-floors').addEventListener('click',function(ev){
+  if(playing)return;
+  var t=ev.target,p=-1;
+  while(t&&t!==this&&!t.getAttribute('data-l')){if(t.getAttribute&&t.getAttribute('data-p')!==null&&p<0)p=+t.getAttribute('data-p');t=t.parentNode}
+  if(!t||t===this)return;var l=+t.getAttribute('data-l');
+  if(l!==cur){setCur(l);return}
+  if(p>=0){var pp=S.P[l],dr=((p/N)|0)-((pp/N)|0),dc=p%N-pp%N;
+    for(var d=0;d<4;d++)if(DR[d]===dr&&DC[d]===dc){move(d);return}}
+});
+$('b-dpad').addEventListener('click',function(ev){var t=ev.target;if(t.getAttribute&&t.getAttribute('data-d')!==null)move(+t.getAttribute('data-d'))});
+$('b-lsel').addEventListener('click',function(ev){var t=ev.target;if(t.getAttribute&&t.getAttribute('data-l')!==null&&!playing)setCur(+t.getAttribute('data-l'))});
+document.addEventListener('keydown',function(ev){
+  var tg=ev.target&&ev.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+  var k=ev.keyCode,map={38:0,87:0,39:1,68:1,40:2,83:2,37:3,65:3};
+  if(k>=49&&k<=51){if(!playing)setCur(k-49);ev.preventDefault();return}
+  if(map[k]!==undefined){move(map[k]);ev.preventDefault()}
+});
+var lvSel=$('b-lvl'),oh='';for(var li=0;li<LEVELS.length;li++)oh+='<option value="'+li+'">'+LEVELS[li].id+' '+LEVELS[li].name+'</option>';lvSel.innerHTML=oh;
+lvSel.addEventListener('change',function(){stopPlay();load(+lvSel.value)});
+$('b-next').addEventListener('click',function(){stopPlay();load((LI+1)%LEVELS.length)});
+$('b-undo').addEventListener('click',function(){
+  if(playing)return;if(!hist.length){msg('没有可以撤销的操作。');return}
+  var s=hist.pop();S.P=s.P;S.B=s.B;S.steps=s.steps;S.moves.length=s.n;S.done=false;msg('');render();save();
+});
+$('b-reset').addEventListener('click',function(){stopPlay();var t=S.t;load(LI);S.t=t;msg('已回到开局（计时继续）。');save()});
+$('b-hint').addEventListener('click',function(){
+  if(playing)return;if(S.done){msg('已经过关了。');return}
+  var r=quick(G,S.P,S.B);
+  if(!r){msg('当前局面已经走不通了（可能有箱子卡死），撤销几步或点「重来」。','warn');return}
+  var m=r.moves[0],n=1;while(n<r.moves.length&&r.moves[n][0]===m[0]&&r.moves[n][1]===m[1])n++;
+  setCur(m[0]);
+  msg('提示：切到第 '+(m[0]+1)+' 层，往'+DN[m[1]]+'走'+(n>1?' '+n+' 步':'一步')+'。按这条路线还要 '+r.cost+' 步。');
+});
+function stopPlay(){playing=false}
+$('b-ans').addEventListener('click',function(){
+  if(playing){stopPlay();msg('已停止演示。');return}
+  if(S.done){msg('已经过关了。点「重来」后可以看完整答案。');return}
+  var r=quick(G,S.P,S.B);
+  if(!r){msg('当前局面已经走不通了，撤销几步或点「重来」。','warn');return}
+  playing=true;S.cheat=true;var k=0;$('b-ans').textContent='停止演示';
+  msg('答案演示中：按求解器的路线还要 '+r.cost+' 步……');
+  function nx(){
+    if(!playing){$('b-ans').textContent='看答案';return}
+    if(k>=r.moves.length){playing=false;$('b-ans').textContent='看答案';if(!S.done)msg('演示结束。');return}
+    var m=r.moves[k++];doStep(m[0],m[1],false);
+    if(S.done){playing=false;$('b-ans').textContent='看答案';msg('演示结束：共 '+total()+' 步。这关算你看过答案，可以点「重来」自己再走一遍。','win');return}
+    setTimeout(nx,260);
+  }
+  nx();
+});
+$('b-copy').addEventListener('click',function(){
+  var c=LEVELS[LI].id,done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function findCode(s){s=String(s||'').replace(/\s+/g,'').toUpperCase();for(var i=0;i<LEVELS.length;i++)if(LEVELS[i].id===s)return i;return -1}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();var i=findCode($('code-in').value),out=$('code-msg');
+  if(i<0){out.textContent='没有这个题号，现有 B1-1 ~ '+LEVELS[LEVELS.length-1].id+'。';return}
+  stopPlay();if(load(i))out.textContent='已载入 '+LEVELS[i].id;
+});
+function tick(){if(!S||S.done||document.hidden)return;S.t++;$('b-time').textContent=fmt(S.t);if(S.t%5===0)save()}
+
+if(/[?&]try=/.test(qs)){
+  var TI=+qs.match(/try=(\d+)/)[1],MS=qs.match(/m=([0-9URDL]+)/)[1],GT=parse(LEVELS[TI]),PT=GT.P0.slice(),BT=cloneB(GT.B0),out2=[];
+  for(var q3=0;q3<MS.length;q3+=2){var lg=[];var rs=step(GT,PT,BT,+MS.charAt(q3)-1,DCH.indexOf(MS.charAt(q3+1)),lg);out2.push(MS.substr(q3,2)+':'+rs+(lg.length?'T':'')+' P='+PT.join(',')+' B='+JSON.stringify(BT)+' h='+hval(GT,BT))}
+  $('selftest').textContent='TRY\n'+out2.join('\n')+'\nwon='+won(GT,BT);
+}
+if(/[?&](selftest|solve)/.test(qs)){
+  var lines=[],allok=true;
+  for(var a=0;a<LEVELS.length;a++){
+    var GG=parse(LEVELS[a]),t0=Date.now(),R=/[?&]opt/.test(qs)?solve(GG,GG.P0,GG.B0,3000000,1):quick(GG,GG.P0,GG.B0),ok=false,tps=0;
+    if(R){var P=GG.P0.slice(),B=cloneB(GG.B0),log=[];for(var q=0;q<R.moves.length;q++)step(GG,P,B,R.moves[q][0],R.moves[q][1],log);ok=won(GG,B);tps=log.length}
+    var refok=R&&(/[?&]opt/.test(qs)?R.cost===LEVELS[a].ref:R.cost>=LEVELS[a].ref);
+    lines.push(LEVELS[a].id+' '+(R?'cost='+R.cost+' tele='+tps+' states='+R.n:'NOSOL')+' replay='+ok+' ref='+LEVELS[a].ref+(refok?'':' REF-MISMATCH')+' '+(Date.now()-t0)+'ms'+(/solve/.test(qs)&&R?'\n  '+R.moves.map(function(m){return (m[0]+1)+DCH.charAt(m[1])}).join(' '):''));
+    if(!ok||!refok)allok=false;
+  }
+  $('selftest').textContent='SELFTEST '+(allok?'PASS':'FAIL')+'\n'+lines.join('\n');
+}
+
+try{D=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){D=null}
+if(!D||typeof D!=='object'||!D.best||typeof D.best!=='object')D={best:{}};
+var hi=findCode((location.hash||'').slice(1)),loaded=false;
+if(hi>=0)loaded=load(hi);
+if(!loaded&&typeof D.lv==='number'&&D.lv>=0&&D.lv<LEVELS.length){try{loaded=load(D.lv,D.S)}catch(e){loaded=false}}
+if(!loaded)load(0);
+setInterval(tick,1000);
+if(/[?&]selftest/.test(qs)){
+  load(3);var R2=quick(G,S.P,S.B),k2=0;
+  var an=function(){if(k2>=R2.moves.length){$('selftest').textContent+='\nAUTO '+(S.done?'WIN':'NO')+' '+$('b-msg').textContent;load(6);var th=Date.now();$('b-hint').click();$('selftest').textContent+='\nHINT '+$('b-msg').textContent+' ('+(Date.now()-th)+'ms) cur='+cur;return}var m=R2.moves[k2++];setCur(m[0]);move(m[1]);setTimeout(an,10)};
+  an();
+}
+})();
+</script>
+</body>
+</html>

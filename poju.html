@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="破局">
+<title>破局 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的破局：六边形格子组成的旋转迷宫，按通道颜色限制转运小球，每步之后各圈旋转，把所有小球送到中心出口。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+
+/* 破局 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.pjb{width:min(100%,600px);display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation;background:#0e1640;border-radius:16px}
+.pjb .ring{transition:none}
+.pjb .hx{fill:#263264;stroke:#0e1640;stroke-width:.06;cursor:pointer}
+.pjb .hx.ctr{fill:#3a2a12}
+.pjb .hx.sel{fill:#4a3d7a}
+.pjb .hx.tgt{fill:#1f5a45}
+.pjb .hx.hintc{fill:#6a4b14}
+.pjb .sd{stroke-width:.13;stroke-linecap:round;pointer-events:none}
+.pjb .c0{stroke:#f2f4ff}.pjb .c1{stroke:#2fd27a}.pjb .c2{stroke:#4c9bff}.pjb .c3{stroke:#ff4b4b}
+.pjb .ball{fill:#ffcc33;stroke:#7a5200;stroke-width:.04;pointer-events:none}
+.pjb .cap{font-size:.42px;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pjb .capbg{fill:#1a8f5a;stroke:#fff;stroke-width:.04;pointer-events:none}
+.pjb .ctrt{font-size:.36px;font-weight:800;fill:#ffd36b;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pjb .rl{font-size:.34px;fill:#8d97c8;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pjb.small{width:min(100%,300px)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;max-width:600px;min-height:44px;font-size:15px;color:var(--ink)}
+.pick[hidden]{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);width:100%;max-width:600px}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:3px;margin-right:4px}
+.tg{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;cursor:pointer}
+.tg input{width:20px;height:20px}
+.rotl{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--cell);font-size:14px}
+.rotl b{color:var(--acc)}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*,.legend>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>破局</h1>
+  <p>六边形格子拼成的大六边形，每格的六条边颜色不同，决定一次能过几颗球。每走一步，各圈都会转动 60°。规划好转运顺序，把所有小球送进中心出口。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-poju">
+    <div class="stage">
+      <p class="ttl">盘面 <small>点有球的格子，再点相邻格（绿色）把球运过去；中心是出口</small></p>
+      <svg id="p-board" class="pjb" aria-label="破局盘面"></svg>
+      <div class="pick" id="p-pick" hidden></div>
+      <div class="legend"><span><i style="background:#f2f4ff;border:1px solid #889"></i>白：一次过 3 球</span><span><i style="background:#2fd27a"></i>绿：2 球</span><span><i style="background:#4c9bff"></i>蓝：1 球</span><span><i style="background:#ff4b4b"></i>红：不通</span></div>
+      <label class="tg"><input type="checkbox" id="p-prev">预览：下一次旋转后的样子</label>
+      <svg id="p-preview" class="pjb small" aria-label="旋转后预览" style="display:none"></svg>
+    </div>
+    <aside class="side">
+      <h2>破局</h2>
+      <ol class="rules">
+        <li>每个六边形格的<b>六条边各有颜色</b>：白 = 一次最多过 3 球，绿 = 2，蓝 = 1，红 = 0（墙）。</li>
+        <li>相邻两格之间要过球，<b>两格相对的两条边都要看</b>，按较小的那个算。例：一边绿一边白，最多过 2 球；只要有一边红就不通。（进中心出口只看外侧格子的那条边。）</li>
+        <li>一次操作：选一个有球的格子 → 选一个相邻格 → 选运几颗球。不能超过通道容量和本格球数，目标格<b>最多装 4 球</b>。</li>
+        <li>球进入<b>中心格</b>就算移出。</li>
+        <li>每次操作后，各圈按固定方式<b>旋转 60°</b>（格子连同边的颜色和里面的球一起转，中心不转）：</li>
+      </ol>
+      <p class="rotl" id="p-rotl"></p>
+      <p class="hint">目标：把所有球移出。步数越少越好，右下方有电脑找到的参考步数。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>1. 同一圈的格子，互相之间的门永远不变</h3>
+<p>整圈一起转，同一圈里相邻两格的相对位置不变，它们之间的通道也不变；中心不转，第 1 圈每格朝向中心的那条边也永远朝着中心。真正会变的是<b>相邻两圈之间</b>的门：每走一步，两圈相对错开（相邻两圈转向相反，一步就错开 120°）。</p>
+<h3>2. 先算"下一回合哪些门对准"</h3>
+<p>你这一步用的是<b>现在</b>的门；走完后盘面才转。所以要想好：这一步把球放到哪，转完以后它面前会对上什么颜色的门。打开"预览"可以直接看到转完后的盘面。因为每圈都是每步转 60°，<b>每 6 步整个盘面会转回原样</b>，可以按 6 步一个周期来规划。</p>
+<h3>3. 红边是墙，第 1 圈是咽喉</h3>
+<p>只有第 1 圈的格子能把球送进出口，而且要看它朝中心那条边的颜色：红色的那格永远进不了出口，只能当中转站；白色的那格一次能出 3 球，是最重要的出口。先找出这几个"出口格"，再倒推外面的球怎么走到它们身上。</p>
+<h3>4. 容量与单格上限</h3>
+<ul><li>一格最多 4 球：别把球都堆在一格里，下一个想进来的就进不去了。</li>
+<li>通道是白色（3）时尽量一次运满 3 颗，一步顶三步。</li>
+<li>同一圈内可以横着运球，等合适的门转过来再往里送。</li></ul>
+<h3>小例子</h3>
+<p class="eg">第2圈 格X（4球）──绿|白──▶ 第1圈 格Y（0球）
+格Y 朝中心的边：白</p>
+<ol><li>X 和 Y 之间一边绿一边白，取小 → 这一步最多运 2 球到 Y。</li>
+<li>转完后 Y 还在第 1 圈、朝中心的边还是白：下一步 Y 的 2 球可以一次送出。</li>
+<li>同时，X 转到了新位置，面前换了一个第 1 圈的格子——再看新的门是什么颜色。</li></ol>
+</details>
+      <div class="row">
+        <select id="p-lvl" aria-label="难度"><option value="1">简单 19 格 · 8 球</option><option value="2">标准 37 格 · 16 球</option><option value="3">困难 61 格 · 16 球</option></select>
+        <button class="btn pri" id="p-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="p-hint">提示</button>
+        <button class="btn" id="p-undo">撤销</button>
+        <button class="btn" id="p-reset">重来</button>
+        <button class="btn" id="p-auto">演示答案</button>
+        <button class="btn" id="p-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="p-time">0:00</b></span><span>步数 <b id="p-steps">0</b></span><span>已移出 <b id="p-out">0/0</b></span><span>参考步数 <b id="p-ref">-</b></span><span>题号 <b id="p-code"></b></span></p>
+      <p id="p-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 P2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);padding:12px;border-radius:12px;white-space:pre-wrap"></pre>
+</main>
+
+<footer class="band">
+  <p>随机题都经过程序内置的求解器验证，保证能把球全部移出；"参考步数"是求解器找到的步数（简单难度尽量是最少步数，标准/困难是一个可行解，你完全可能走得更少）。</p>
+  <p>规则为练习改编版：节目中是四人各控四球、轮流操作的合作赛，旋转方式按节目画面做了简化（第 1、3 圈顺时针，第 2、4 圈逆时针，每步各转 60°）；这里由你一个人操控全部小球。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+/*CORE-START*/
+var TIERS={1:{R:2,starts:2,mix:[30,30,22,18],lim:40000,w:1},2:{R:3,starts:4,mix:[34,30,20,16],lim:12000,w:3},3:{R:4,starts:4,mix:[36,30,18,16],lim:12000,w:3.5}};
+var CAP=[3,2,1,0],DQ=[1,1,0,-1,-1,0],DR=[0,-1,-1,0,1,1]; // 右 右上 左上 左 左下 右下（屏幕上逆时针）
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function hdist(q,r){return (Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}
+function ringDir(k){return k%2===1?-1:1} // -1 顺时针，+1 逆时针
+var BOARDS={};
+function makeBoard(R){
+  if(BOARDS[R])return BOARDS[R];
+  var cells=[{q:0,r:0,k:0}],idx={'0,0':0},q,r,k,i,d;
+  for(k=1;k<=R;k++){q=-k;r=k; // 从左下角开始绕一圈
+    for(d=0;d<6;d++)for(var s=0;s<k;s++){idx[q+','+r]=cells.length;cells.push({q:q,r:r,k:k});q+=DQ[d];r+=DR[d]}}
+  var n=cells.length,nb=[],perm=[];
+  for(i=0;i<n;i++){var row=[];for(d=0;d<6;d++){var key=(cells[i].q+DQ[d])+','+(cells[i].r+DR[d]);row.push(idx.hasOwnProperty(key)?idx[key]:-1)}nb.push(row);
+    var c=cells[i],nq,nr;if(c.k===0){nq=0;nr=0}else if(ringDir(c.k)<0){nq=-c.r;nr=c.q+c.r}else{nq=c.q+c.r;nr=-c.q}
+    perm.push(idx[nq+','+nr])}
+  // occ[t][slot] = 第 t 步时位于该位置的格子（格子编号 = 它在第 0 步时的位置）
+  var occ=[[]];for(i=0;i<n;i++)occ[0].push(i);
+  for(var t=0;t<6;t++){var nx=[];for(i=0;i<n;i++)nx.push(0);for(i=0;i<n;i++)nx[perm[i]]=occ[t][i];occ.push(nx)}
+  var B={R:R,cells:cells,n:n,nb:nb,perm:perm,occ:occ};BOARDS[R]=B;return B;
+}
+function sideColor(P,slot,d,t){var B=P.B,c=B.occ[t][slot],k=B.cells[c].k,off=k?ringDir(k)*t:0;return P.col[c*6+(((d-off)%6)+6)%6]}
+function buildCaps(P){
+  var B=P.B,n=B.n,caps=[],t,p,d;
+  for(t=0;t<6;t++){var a=[];
+    for(p=0;p<n;p++)for(d=0;d<6;d++){var q=B.nb[p][d];
+      if(p===0||q<0){a.push(-1);continue}
+      var c1=CAP[sideColor(P,p,d,t)];
+      if(q===0)a.push(c1);else a.push(Math.min(c1,CAP[sideColor(P,q,(d+3)%6,t)]))}
+    caps.push(a)}
+  P.caps=caps;
+}
+// 状态：b[格子编号]=球数（按格子身份记，转圈不用搬数据），t=相位 0..5
+function heur(P,b){var s=0,m=0,B=P.B;for(var c=1;c<B.n;c++)if(b[c]){var k=B.cells[c].k;s+=k*b[c];if(k>m)m=k}return Math.max(Math.ceil(s/3),m)}
+function total(b){var s=0;for(var i=1;i<b.length;i++)s+=b[i];return s}
+function keyOf(b,t){var s=String.fromCharCode(48+t),v=0,m=1;for(var i=1;i<b.length;i++){v+=b[i]*m;m*=5;if(m>=15625){s+=String.fromCharCode(v+256);v=0;m=1}}return s+String.fromCharCode(v+256)}
+// 合法操作：[slot, 方向, 球数]
+function movesOf(P,b,t,out){
+  var B=P.B,occ=B.occ[t],cap=P.caps[t];out.length=0;
+  for(var p=1;p<B.n;p++){var c=occ[p],have=b[c];if(!have)continue;
+    for(var d=0;d<6;d++){var cp=cap[p*6+d];if(cp<=0)continue;var q=B.nb[p][d],m=Math.min(cp,have);
+      if(q!==0)m=Math.min(m,4-b[occ[q]]);
+      for(var k=m;k>=1;k--)out.push([p,d,k])}}
+  return out;
+}
+function applyMove(P,b,t,mv){var B=P.B,occ=B.occ[t],nb2=b.slice(),q=B.nb[mv[0]][mv[1]];nb2[occ[mv[0]]]-=mv[2];if(q!==0)nb2[occ[q]]+=mv[2];return nb2}
+// 加权 A*：f=g+w·h，h=max(⌈总距离/3⌉,最远圈数)（w=1 时可采纳，结果最优）
+function solve(P,b0,t0,w,lim){
+  var heap=[],nodes=[],seen={},mv=[],exp=0;
+  function push(id){var f=nodes[id].f,h=nodes[id].h;heap.push(id);var i=heap.length-1;
+    while(i>0){var pa=(i-1)>>1,np=nodes[heap[pa]];if(np.f<f||(np.f===f&&np.h<=h))break;heap[i]=heap[pa];i=pa}heap[i]=id}
+  function pop(){var top=heap[0],last=heap.pop();if(heap.length){var i=0,L=heap.length,f=nodes[last].f,h=nodes[last].h;
+    while(true){var l=2*i+1,r=l+1,s=-1;if(l>=L)break;s=l;if(r<L){var a=nodes[heap[l]],bb=nodes[heap[r]];if(bb.f<a.f||(bb.f===a.f&&bb.h<a.h))s=r}
+      var ns=nodes[heap[s]];if(ns.f>f||(ns.f===f&&ns.h>=h))break;heap[i]=heap[s];i=s}heap[i]=last}return top}
+  var h0=heur(P,b0);nodes.push({b:b0,t:t0,g:0,h:h0,f:w*h0,par:-1,mv:null});seen[keyOf(b0,t0)]=0;push(0);
+  while(heap.length){
+    var id=pop(),nd=nodes[id];
+    if(nd.h===0){var path=[];while(nodes[id].par>=0){path.push(nodes[id].mv);id=nodes[id].par}path.reverse();return {path:path,exp:exp}}
+    if(seen[keyOf(nd.b,nd.t)]<nd.g)continue;
+    if(++exp>lim)return null;
+    movesOf(P,nd.b,nd.t,mv);var t2=(nd.t+1)%6;
+    for(var i=0;i<mv.length;i++){var b2=applyMove(P,nd.b,nd.t,mv[i]),k=keyOf(b2,t2),g=nd.g+1;
+      if(seen.hasOwnProperty(k)&&seen[k]<=g)continue;seen[k]=g;
+      var h=heur(P,b2);nodes.push({b:b2,t:t2,g:g,h:h,f:g+w*h,par:id,mv:mv[i]});push(nodes.length-1)}
+  }
+  return null;
+}
+function generate(tier,seed){
+  var T=TIERS[tier],B=makeBoard(T.R),r=rng(seed*17+tier),i,d;
+  var tot=T.mix[0]+T.mix[1]+T.mix[2]+T.mix[3];
+  for(var att=0;att<30;att++){
+    var col=[];for(i=0;i<B.n*6;i++){var x=r()*tot,c=0;while(x>=T.mix[c]){x-=T.mix[c];c++}col.push(c)}
+    for(d=0;d<6;d++)col[d]=0;
+    // 起点：最外圈互不相邻的格子，各放 4 球
+    var outer=[];for(i=0;i<B.n;i++)if(B.cells[i].k===T.R)outer.push(i);shuffle(r,outer);
+    var st=[],used={};for(i=0;i<outer.length&&st.length<T.starts;i++){var o=outer[i];if(used[o])continue;st.push(o);used[o]=1;for(d=0;d<6;d++)if(B.nb[o][d]>=0)used[B.nb[o][d]]=1}
+    if(st.length<T.starts)continue;
+    var b=[];for(i=0;i<B.n;i++)b.push(0);for(i=0;i<st.length;i++)b[st[i]]=4;
+    var P={tier:tier,seed:seed,B:B,col:col,start:b,balls:4*T.starts};buildCaps(P);
+    var res=solve(P,b,0,T.w,T.lim),opt=T.w===1;
+    if(!res&&T.w===1){res=solve(P,b,0,2,T.lim);opt=false}
+    if(!res)continue;
+    if(tier===2){var r2=solve(P,b,0,1.8,6000);if(r2&&r2.path.length<res.path.length)res=r2}
+    if(res.path.length<heur(P,b)+2&&att<25)continue; // 太顺的不要
+    P.ref=res.path;P.opt=opt;P.attempts=att+1;
+    return P;
+  }
+  return null;
+}
+/*CORE-END*/
+
+var $=function(id){return document.getElementById(id)};
+var KEY='poju-v1',P=null,S=null,sel=-1,busy=false,hintMv=null,autoT=null,NOANIM=false,refKeys={};
+var SQ=Math.sqrt(3),NS='http://www.w3.org/2000/svg';
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'P'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('p-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function xy(slot){var c=P.B.cells[slot];return [SQ*(c.q+c.r/2),1.5*c.r]}
+function hexPts(x,y,s){var a=[];for(var k=0;k<6;k++){var an=Math.PI/180*(60*k-90);a.push((x+s*Math.cos(an)).toFixed(3)+','+(y+s*Math.sin(an)).toFixed(3))}return a.join(' ')}
+function sideSeg(x,y,d,s){var a1=Math.PI/180*(-60*d-30),a2=Math.PI/180*(-60*d+30);
+  return 'x1="'+(x+s*Math.cos(a1)).toFixed(3)+'" y1="'+(y+s*Math.sin(a1)).toFixed(3)+'" x2="'+(x+s*Math.cos(a2)).toFixed(3)+'" y2="'+(y+s*Math.sin(a2)).toFixed(3)+'"'}
+var BP=[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]];
+// 画盘面（相位 t、球 b）；opts.targets: slot->容量 显示
+function drawBoard(svg,t,b,opts){
+  var B=P.B,R=B.R,h='',k,p,d,i,W=SQ*(R+.5)+.25,H=1.5*R+1.25;
+  svg.setAttribute('viewBox',(-W).toFixed(2)+' '+(-H).toFixed(2)+' '+(2*W).toFixed(2)+' '+(2*H).toFixed(2));
+  for(k=0;k<=R;k++){
+    h+='<g class="ring" data-k="'+k+'">';
+    for(p=0;p<B.n;p++){if(B.cells[p].k!==k)continue;
+      var c=xy(p),x=c[0],y=c[1],cl='hx'+(p===0?' ctr':'');
+      if(opts.sel===p)cl+=' sel';if(opts.targets&&opts.targets.hasOwnProperty(p))cl+=' tgt';
+      if(opts.hint&&(opts.hint[0]===p||B.nb[opts.hint[0]][opts.hint[1]]===p))cl+=' hintc';
+      h+='<polygon class="'+cl+'" data-s="'+p+'" points="'+hexPts(x,y,.97)+'"/>';
+      if(p===0){h+='<text class="ctrt" x="0" y="-.18">出口</text><text class="ctrt" x="0" y=".22">'+(P.balls-total(b))+'/'+P.balls+'</text>';continue}
+      for(d=0;d<6;d++)h+='<line class="sd c'+sideColor(P,p,d,t)+'" '+sideSeg(x,y,d,.8)+'/>';
+      var nbl=b[B.occ[t][p]];for(i=0;i<nbl;i++)h+='<circle class="ball" r=".17" cx="'+(x+BP[i][0]).toFixed(3)+'" cy="'+(y+BP[i][1]).toFixed(3)+'"/>';
+    }
+    h+='</g>';
+  }
+  if(opts.targets)for(p in opts.targets)if(opts.targets.hasOwnProperty(p)){var cc=xy(+p),s0=xy(opts.sel),mx=(cc[0]*.62+s0[0]*.38),my=(cc[1]*.62+s0[1]*.38);
+    h+='<circle class="capbg" r=".27" cx="'+mx.toFixed(3)+'" cy="'+my.toFixed(3)+'"/><text class="cap" x="'+mx.toFixed(3)+'" y="'+my.toFixed(3)+'">'+opts.targets[p]+'</text>'}
+  svg.innerHTML=h;
+}
+function curMoves(){return movesOf(P,S.b,S.t,[])}
+function targetsOf(slot){var res={},mv=curMoves();for(var i=0;i<mv.length;i++)if(mv[i][0]===slot){var q=P.B.nb[slot][mv[i][1]];if(!res.hasOwnProperty(q)||res[q]<mv[i][2])res[q]=mv[i][2]}return res}
+function render(){
+  var opts={sel:sel,hint:hintMv};if(sel>=0)opts.targets=targetsOf(sel);
+  drawBoard($('p-board'),S.t,S.b,opts);
+  if($('p-prev').checked){$('p-preview').style.display='block';drawBoard($('p-preview'),(S.t+1)%6,S.b,{sel:-1})}else $('p-preview').style.display='none';
+  $('p-steps').textContent=S.steps;$('p-out').textContent=(P.balls-total(S.b))+'/'+P.balls;
+  $('p-ref').textContent=P.ref.length+(P.opt?'（最少）':'');$('p-time').textContent=fmt(S.time);
+}
+function rotLine(){var s=[];for(var k=1;k<=P.B.R;k++)s.push('第 '+k+' 圈 <b>'+(ringDir(k)<0?'顺时针':'逆时针')+' 60°</b>');$('p-rotl').innerHTML=s.join('，')+'。每 6 步回到原样。'}
+function hidePick(){var pk=$('p-pick');pk.hidden=true;pk.innerHTML=''}
+function showPick(slot,d,max){
+  var pk=$('p-pick'),h='<span>运几颗球？</span>';
+  for(var k=1;k<=max;k++)h+='<button class="btn'+(k===max?' pri':'')+'" type="button" data-k="'+k+'">'+k+' 颗</button>';
+  h+='<button class="btn" type="button" data-k="0">取消</button>';
+  pk.innerHTML=h;pk.hidden=false;pk.setAttribute('data-s',slot);pk.setAttribute('data-d',d);
+}
+function doMove(mv){
+  if(busy||S.done)return;
+  S.hist.push({b:S.b.slice(),t:S.t,steps:S.steps});if(S.hist.length>300)S.hist.shift();
+  S.b=applyMove(P,S.b,S.t,mv);S.steps++;sel=-1;hintMv=null;hidePick();
+  var finish=function(){S.t=(S.t+1)%6;render();afterMove();};
+  if(NOANIM){finish();return}
+  render();busy=true;
+  var gs=$('p-board').querySelectorAll('.ring');
+  for(var i=0;i<gs.length;i++){var k=+gs[i].getAttribute('data-k');if(!k)continue;gs[i].style.transition='transform .45s ease';}
+  $('p-board').getBoundingClientRect();
+  for(i=0;i<gs.length;i++){k=+gs[i].getAttribute('data-k');if(!k)continue;gs[i].style.transform='rotate('+(ringDir(k)<0?60:-60)+'deg)'}
+  setTimeout(function(){busy=false;finish()},500);
+}
+function afterMove(){
+  if(total(S.b)===0){S.done=true;stopAuto();
+    var r=P.ref.length,d=S.steps-r;
+    msg('完成！全部 '+P.balls+' 球移出，用了 '+S.steps+' 步、'+fmt(S.time)+'。'+(d<0?'比参考解还少 '+(-d)+' 步，厉害！':d===0?'和参考步数一样。':'参考步数是 '+r+'。')+(S.peek?'（看过答案）':''),'win')}
+  else if(!autoT)msg('');
+  save();
+}
+function nextMove(){
+  var k=keyOf(S.b,S.t);
+  if(refKeys.hasOwnProperty(k))return P.ref[refKeys[k]];
+  var res=solve(P,S.b,S.t,3,30000)||solve(P,S.b,S.t,6,60000);
+  return res&&res.path.length?res.path[0]:null;
+}
+function mvText(mv){var q=P.B.nb[mv[0]][mv[1]];return '从高亮的格子运 '+mv[2]+' 颗球到'+(q===0?'中心出口':'旁边高亮的格子')}
+function stopAuto(){if(autoT){clearTimeout(autoT);autoT=null;$('p-auto').textContent='演示答案'}}
+function autoStep(){
+  autoT=null;if(S.done)return stopAuto();
+  if(busy){autoT=setTimeout(autoStep,200);return}
+  var mv=nextMove();if(!mv){stopAuto();msg('从当前局面电脑没有算出解，试试「撤销」或「重来」。','warn');return}
+  hintMv=mv;render();
+  autoT=setTimeout(function(){autoT=null;doMove(mv);autoT=setTimeout(autoStep,700)},600);
+}
+function load(tier,seed,state){
+  stopAuto();
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;refKeys={};var b=P.start.slice(),t=0;for(var i=0;i<P.ref.length;i++){var k=keyOf(b,t);if(!refKeys.hasOwnProperty(k))refKeys[k]=i;b=applyMove(P,b,t,P.ref[i]);t=(t+1)%6}
+  S=state||{tier:tier,seed:seed,b:P.start.slice(),t:0,steps:0,hist:[],time:0,done:false,peek:false};S.tier=tier;S.seed=seed;
+  sel=-1;hintMv=null;busy=false;hidePick();rotLine();
+  $('p-code').textContent=codeOf();$('p-lvl').value=String(tier);
+  render();
+  if(S.done)msg('这道题已经完成了，用了 '+S.steps+' 步。点「新题」换一道。','win');else msg('');
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+$('p-board').addEventListener('click',function(ev){
+  var t=ev.target;if(!t.getAttribute||t.getAttribute('data-s')===null)return;
+  if(busy||S.done||autoT)return;
+  var p=+t.getAttribute('data-s');
+  if(sel>=0){var tg=targetsOf(sel);
+    if(tg.hasOwnProperty(p)){var d=P.B.nb[sel].indexOf(p),max=tg[p];
+      if(max===1){doMove([sel,d,1]);return}
+      hintMv=null;render();showPick(sel,d,max);msg('选择运几颗球（最多 '+max+' 颗）。');return}
+  }
+  hidePick();
+  if(p!==0&&S.b[P.B.occ[S.t][p]]>0){sel=sel===p?-1:p;
+    if(sel>=0){var n=0,tg2=targetsOf(sel);for(var x in tg2)if(tg2.hasOwnProperty(x))n++;msg(n?'绿色格子能去，圆圈里的数字是这次最多能运几颗。':'这格的球现在哪儿也去不了（门是红的或对面满了），等转一转。')}
+    else msg('')}
+  else{sel=-1;if(p!==0)msg('这格没有球。')}
+  render();
+});
+$('p-pick').addEventListener('click',function(ev){var t=ev.target;if(!t.getAttribute||t.getAttribute('data-k')===null)return;
+  var k=+t.getAttribute('data-k'),pk=$('p-pick');
+  if(!k){hidePick();sel=-1;render();msg('');return}
+  doMove([+pk.getAttribute('data-s'),+pk.getAttribute('data-d'),k]);
+});
+$('p-prev').addEventListener('change',function(){render()});
+$('p-new').addEventListener('click',function(){load(+$('p-lvl').value,newSeed())});
+$('p-lvl').addEventListener('change',function(){load(+$('p-lvl').value,newSeed())});
+$('p-hint').addEventListener('click',function(){
+  if(S.done||busy||autoT)return;
+  var mv=nextMove();if(!mv){msg('从当前局面电脑没有算出解，试试「撤销」或「重来」。','warn');return}
+  hintMv=mv;sel=-1;hidePick();render();msg('提示：'+mvText(mv)+'。');
+});
+$('p-undo').addEventListener('click',function(){
+  if(busy)return;stopAuto();
+  if(!S.hist.length){msg('没有可以撤销的操作。');return}
+  var h=S.hist.pop();S.b=h.b;S.t=h.t;S.steps=h.steps;S.done=false;sel=-1;hintMv=null;hidePick();render();msg('已撤销一步（盘面也转回去了）。');save();
+});
+$('p-reset').addEventListener('click',function(){
+  if(busy)return;stopAuto();
+  S.b=P.start.slice();S.t=0;S.steps=0;S.hist=[];S.done=false;sel=-1;hintMv=null;hidePick();render();msg('已回到开局状态（计时继续）。');save();
+});
+$('p-auto').addEventListener('click',function(){
+  if(autoT){stopAuto();msg('已停止演示。');return}
+  if(S.done||busy)return;
+  S.peek=true;sel=-1;hidePick();this.textContent='停止演示';msg('演示中：电脑从当前局面开始一步步走给你看。');autoStep();
+});
+$('p-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/\s+/g,'').replace(/^#/,'').toUpperCase().match(/^P([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=parseCode($('code-in').value),out=$('code-msg');
+  if(!m){out.textContent='题号格式不对，应类似 P2-48213。';return}
+  if(load(m[0],m[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.time++;$('p-time').textContent=fmt(S.time);
+  if(S.time%5===0)save();
+}
+function selftest(){
+  var out=[],t0=Date.now();NOANIM=true;
+  for(var tier=1;tier<=3;tier++){var mx=0,sum=0,fails=0,lens=[],opt=0,att=0,N=30;
+    for(var s=1;s<=N;s++){var a=Date.now(),p=generate(tier,s*1237%99999+1),ms=Date.now()-a;if(ms>mx)mx=ms;sum+=ms;
+      if(!p){fails++;continue}lens.push(p.ref.length);if(p.opt)opt++;att+=p.attempts;
+      // 独立验证参考解：逐步检查合法性，最后球全移出
+      var b=p.start.slice(),t=0,ok=true,mv=[];
+      for(var i=0;i<p.ref.length;i++){movesOf(p,b,t,mv);var m=p.ref[i],legal=false;for(var j=0;j<mv.length;j++)if(mv[j][0]===m[0]&&mv[j][1]===m[1]&&mv[j][2]===m[2])legal=true;
+        if(!legal){ok=false;break}b=applyMove(p,b,t,m);t=(t+1)%6;for(j=1;j<b.length;j++)if(b[j]<0||b[j]>4)ok=false}
+      if(!ok||total(b)!==0){fails++;out.push('参考解无效 '+tier+'-'+s)}}
+    out.push('难度'+tier+'：'+N+' 题，失败 '+fails+'，参考步数 '+lens.join(',')+'，最优 '+opt+'，平均尝试 '+(att/N).toFixed(1)+'，生成最长 '+mx+'ms 平均 '+(sum/N).toFixed(0)+'ms');
+  }
+  // 界面：随机走 3 步后用提示一直走到底，检查胜利
+  load(2,2024);var r=rng(5);
+  for(var q=0;q<3;q++){var mm=curMoves();doMove(mm[Math.floor(r()*mm.length)])}
+  var a2=Date.now(),guard=0,maxHint=0;
+  while(!S.done&&guard<200){var h1=Date.now(),nm=nextMove();maxHint=Math.max(maxHint,Date.now()-h1);if(!nm)break;doMove(nm);guard++}
+  out.push('界面：偏离参考解后靠提示走完 '+(S.done&&$('p-msg').className.indexOf('win')>=0?'OK':'FAIL')+'，共 '+S.steps+' 步，单次提示最长 '+maxHint+'ms');
+  // 撤销
+  $('p-undo').click();var undoOk=!S.done&&total(S.b)>0;out.push('撤销 '+(undoOk?'OK':'FAIL'));
+  out.push('总耗时 '+(Date.now()-t0)+'ms');
+  var el=$('selftest');el.style.display='block';el.textContent=out.join('\n');NOANIM=false;
+  try{localStorage.removeItem(KEY)}catch(e){}
+}
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+function validSaved(o){
+  if(!o||!TIERS[o.tier]||!(o.seed>=1))return false;
+  var n=makeBoard(TIERS[o.tier].R).n;
+  if(Object.prototype.toString.call(o.b)!=='[object Array]'||o.b.length!==n)return false;
+  for(var i=0;i<n;i++)if(typeof o.b[i]!=='number'||o.b[i]<0||o.b[i]>4)return false;
+  if(Object.prototype.toString.call(o.hist)!=='[object Array]')o.hist=[];
+  o.t=((+o.t||0)%6+6)%6;o.steps=+o.steps||0;o.time=+o.time||0;o.done=!!o.done;o.peek=!!o.peek;
+  return true;
+}
+var hc=parseCode(location.hash);
+if(location.search.indexOf('selftest')>=0)selftest();
+else if(hc&&!(validSaved(saved)&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(validSaved(saved))load(saved.tier,saved.seed,saved);
+else load(1,newSeed());
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

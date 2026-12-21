@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="色彩牢笼">
+<title>色彩牢笼 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的色彩牢笼谜题：根据正视图、右视图、俯视图看到的颜色，在立体牢笼里摆出彩色灯块。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+:root{--void:#20263f;--vline:#3a4266}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--void:#070b22;--vline:#2e3a6c}}
+:root[data-theme=dark]{--void:#070b22;--vline:#2e3a6c}
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.views{display:flex;flex-wrap:wrap;gap:10px;width:100%;justify-content:center}
+.vc{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:4px;justify-items:center}
+.vc h3{margin:0;font-size:15px}
+.vc h3 small{font-weight:400;color:var(--mut);font-size:12px}
+.vp{display:flex;gap:10px;align-items:flex-end}
+.vp>div{display:grid;gap:2px;justify-items:center;font-size:12px;color:var(--mut)}
+.vg{display:grid;grid-template-columns:repeat(var(--n),22px);grid-auto-rows:22px;gap:2px;padding:3px;border-radius:6px;background:var(--vline)}
+.vg i{border-radius:3px;background:var(--void);position:relative;display:block}
+.vg.me i.x{box-shadow:0 0 0 2px var(--red);z-index:1}
+.vg.me i.x::after{content:"✕";position:absolute;top:0;left:0;right:0;bottom:0;color:#fff;font-size:12px;font-style:normal;font-weight:900;line-height:22px;text-align:center;text-shadow:0 0 2px #000}
+.vg.me i.k::after{content:"✓";position:absolute;top:0;left:0;right:0;bottom:0;color:rgba(255,255,255,.75);font-size:11px;font-style:normal;font-weight:900;line-height:22px;text-align:center}
+.ax{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;width:100%}
+.layers{display:flex;flex-wrap:wrap;gap:12px 8px;justify-content:center;width:100%}
+.lp{display:grid;gap:3px;justify-items:center;font-size:13px;color:var(--mut)}
+.lp b{color:var(--ink);font-size:14px}
+.lg{display:grid;grid-template-columns:repeat(var(--n),40px);grid-auto-rows:40px;gap:3px;padding:4px;border-radius:10px;background:var(--line)}
+.lg button{border:0;border-radius:6px;background:var(--cell);cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
+.lg button.f{box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.35)}
+.lg button.hl{outline:3px solid var(--acc);outline-offset:-1px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pal button{width:46px;height:46px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0;font-weight:700;color:var(--ink);background:var(--card)}
+.pal button.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--acc)}
+.iso{width:100%;max-width:380px;height:auto;display:block}
+.iso .cage{stroke:var(--mut);stroke-width:1;fill:none;opacity:.55}
+.iso .floor{fill:var(--cell);opacity:.6}
+.iso text{fill:var(--mut);font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.isorow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*,.legend>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>色彩牢笼</h1>
+  <p>透明的立体牢笼里藏着一些彩色灯块。只给你从前面、右边、上面看过去的颜色，还有灯的总数，把灯一层一层摆回去。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-secai">
+    <div class="stage">
+      <p class="ttl">三视图 <small>左边是目标，右边是你现在摆出来的样子；✓ 对上，✕ 不对</small></p>
+      <div class="views" id="c-views"></div>
+      <p class="ttl">逐层摆灯 <small>先选颜色，再点格子；点同色的灯或用「清空」把它拿掉</small></p>
+      <div class="pal" id="c-pal" aria-label="颜色"></div>
+      <div class="layers" id="c-layers"></div>
+      <p class="ttl">立体预览 <small>可以转着看；底部标着"前""右"</small></p>
+      <svg class="iso" id="c-iso" aria-label="立体预览"></svg>
+      <div class="isorow"><button class="btn" id="c-rot" type="button">↻ 转 90°</button></div>
+    </div>
+    <aside class="side">
+      <h2>色彩牢笼</h2>
+      <ol class="rules">
+        <li>牢笼是一个 N×N×N 的立方体，有些格子里放着彩色灯块，其余是空的。</li>
+        <li>题目给出三张视图：<b>正视图</b>（从前往后看）、<b>右视图</b>（从右往左看）、<b>俯视图</b>（从上往下看）。每一格显示这条视线上<b>最先碰到的那个灯</b>的颜色；整条视线上都没有灯，就是黑的。</li>
+        <li>同一条视线上，只有最前面那个灯看得见，后面的灯被挡住。</li>
+        <li>在右边的层平面里逐层摆灯：第 1 层是最底层。层平面上方是"后"、下方是"前"，和俯视图方向一致。</li>
+        <li>目标：你摆出来的三张视图和目标<b>完全一样</b>，并且灯的总数<b>正好等于题目给的数</b>。满足这两条就算过关，不要求和原题摆法一模一样。</li>
+      </ol>
+      <p class="hint" id="c-uniq"></p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：黑格先排除</h3>
+<p>某张视图上的黑格，说明那一整条视线上一个灯都没有。三张视图的黑格一叠，很多位置立刻就能确定是空的。</p>
+<h3>第 2 步：俯视图和正视图对列</h3>
+<p>俯视图的第 x 列，和正视图的第 x 列，说的是同一竖片。俯视图这一列从前到后出现的颜色，在正视图这一列里应该能"对上号"：俯视看到的是每根竖柱最上面的灯，正视看到的是每一层最靠前的灯。</p>
+<p>同理，俯视图的每一<b>行</b>（同一前后位置）对应右视图的同一<b>列</b>。</p>
+<h3>第 3 步：先放三视图都能确认的灯</h3>
+<ul><li>一个位置在三张图里都可能被看到、而且三张图给的颜色一致，它很可能就放着这个颜色的灯。</li>
+<li>一条视线上只有一个位置没被黑格排除，那颗灯一定就在那里。</li>
+<li>俯视看到某种颜色，但正视和右视都看不到它，说明它被挡住了：它的前面和右边都有别的灯。</li></ul>
+<h3>第 4 步：用灯数收尾</h3>
+<p>视图对上之后，如果灯还少，就在"被挡住、不影响任何视图"的位置补灯；灯多了，就看哪些灯其实被挡住、拿掉也不影响视图。</p>
+<h3>小例子（2×2×2）</h3>
+<p class="eg">正视图  右视图  俯视图
+上 黑 黑   黑 黑   后 红 黑
+下 红 蓝   蓝 红   前 红 蓝
+     左 右   前 后      左 右
+灯数 = 3</p>
+<ol><li>正视、右视的上层全黑 → 上层没有灯，全部灯都在底层。</li>
+<li>俯视右后是黑 → 底层右后是空的。剩下底层三个位置：左前、右前、左后，正好 3 个灯。</li>
+<li>俯视：左前红、右前蓝、左后红。再核对正视（左列最前是左前=红，右列是右前=蓝 ✓）和右视（前排最右是右前=蓝，后排是左后=红 ✓）。完成。</li></ol>
+<h3>小技巧</h3>
+<ul><li>立体预览可以转 90° 看，"前""右"标在底面边上，方便对照视图。</li>
+<li>「提示」每次帮你改对一个格子；「看答案」直接摆出一种正确答案。</li></ul>
+</details>
+      <div class="row">
+        <select id="c-lvl" aria-label="题目"><option value="1">难度 1：3×3×3，4 种颜色</option><option value="2">难度 2：3×3×3，更多灯</option><option value="3">难度 3：4×4×4，5 种颜色</option></select>
+        <button class="btn pri" id="c-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="c-undo">撤销</button>
+        <button class="btn" id="c-reset">重来</button>
+        <button class="btn" id="c-hint">提示</button>
+        <button class="btn" id="c-ans">看答案</button>
+        <button class="btn" id="c-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="c-time">0:00</b></span><span>灯数 <b id="c-cnt">0/0</b></span><span>视图对上 <b id="c-ok">0/0</b></span><span>题号 <b id="c-code"></b></span></p>
+      <p id="c-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 C2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" hidden></pre>
+</main>
+
+<footer class="band">
+  <p>随机题保证有解：先随机摆灯再算出三视图和灯数。程序会用求解器检查答案是否唯一，绝大多数题只有一种摆法；个别题如果找不到唯一的，会在规则下方注明"答案可能不唯一"，三视图和灯数对上就算对。</p>
+  <p>题目取材自《最强大脑》"色彩牢笼"项目。节目中的完整规则未公开，这里的"三视图还原"玩法是根据立体灯阵改编的练习版。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var COLS=[null,'#e5383b','#f2c230','#2fb36b','#2f6ef0','#a04ce0'];
+var CNAMES=['空','红','黄','绿','蓝','紫'];
+var TIERS={1:{N:3,C:4,lo:6,hi:8},2:{N:3,C:5,lo:10,hi:12},3:{N:4,C:5,lo:14,hi:18}};
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function idx(N,x,y,z){return x+N*(y+N*z)}
+// 三条视线：F[z][x] 沿 y 从前往后；R[z][y] 沿 x 从右往左；T[y][x] 沿 z 从上往下
+function makeLines(N){
+  var L=[],x,y,z,a;
+  for(z=0;z<N;z++)for(x=0;x<N;x++){a=[];for(y=0;y<N;y++)a.push(idx(N,x,y,z));L.push(a)}
+  for(z=0;z<N;z++)for(y=0;y<N;y++){a=[];for(x=N-1;x>=0;x--)a.push(idx(N,x,y,z));L.push(a)}
+  for(y=0;y<N;y++)for(x=0;x<N;x++){a=[];for(z=N-1;z>=0;z--)a.push(idx(N,x,y,z));L.push(a)}
+  return L;
+}
+function views(lines,g){var v=[];for(var i=0;i<lines.length;i++){var c=0,a=lines[i];for(var j=0;j<a.length;j++)if(g[a[j]]){c=g[a[j]];break}v.push(c)}return v}
+function lampCount(g){var n=0;for(var i=0;i<g.length;i++)if(g[i])n++;return n}
+function hiddenLamp(N,lines,g){ // 有没有三面都看不见的灯
+  var seen=[],i;for(i=0;i<g.length;i++)seen.push(false);
+  for(i=0;i<lines.length;i++){var a=lines[i];for(var j=0;j<a.length;j++)if(g[a[j]]){seen[a[j]]=true;break}}
+  for(i=0;i<g.length;i++)if(g[i]&&!seen[i])return true;
+  return false;
+}
+// 数解（最多 lim 个）；超出节点上限返回 -1
+function countSol(N,lines,V,K,lim,nodeLim){
+  var M=N*N*N,cl=[],i,j,val=[],forced=[];
+  for(i=0;i<M;i++){cl.push([]);val.push(-1);forced.push(false)}
+  for(i=0;i<lines.length;i++)for(j=0;j<lines[i].length;j++){cl[lines[i][j]].push(i);if(V[i]===0)forced[lines[i][j]]=true}
+  var free=[];for(i=0;i<M;i++){if(forced[i])val[i]=0;else free.push(i)}
+  free.sort(function(a,b){var xa=a%N,ya=Math.floor(a/N)%N,za=Math.floor(a/N/N),xb=b%N,yb=Math.floor(b/N)%N,zb=Math.floor(b/N/N);return((N-1-za)+ya+(N-1-xa))-((N-1-zb)+yb+(N-1-xb))||a-b});
+  var cand=[];for(i=0;i<M;i++){var s={},c=[];for(j=0;j<cl[i].length;j++){var t=V[cl[i][j]];if(t&&!s[t]){s[t]=1;c.push(t)}}cand.push(c)}
+  var found=0,nodes=0,lamps=0,sol=null;
+  function lineOK(L){var a=lines[L],t=V[L];for(var k=0;k<a.length;k++){var v=val[a[k]];if(v<0)return true;if(v>0)return v===t}return t===0}
+  function okAt(c){var ls=cl[c];for(var k=0;k<ls.length;k++)if(!lineOK(ls[k]))return false;return true}
+  function rec(p){
+    if(found>=lim||nodes<0)return;
+    if(++nodes>nodeLim){nodes=-1;return}
+    if(lamps>K||lamps+(free.length-p)<K)return;
+    if(p===free.length){
+      if(hiddenLamp(N,lines,val))found+=lim;else{found++;if(!sol)sol=val.slice()}
+      return;
+    }
+    var c=free[p];
+    if(lamps+(free.length-p)>K){val[c]=0;if(okAt(c))rec(p+1)}
+    var cs=cand[c];
+    for(var k=0;k<cs.length&&lamps<K;k++){val[c]=cs[k];lamps++;if(okAt(c))rec(p+1);lamps--}
+    val[c]=-1;
+  }
+  rec(0);
+  return nodes<0?-1:found;
+}
+function freeCount(N,lines,V){var f={},n=N*N*N,i,j;for(i=0;i<lines.length;i++)if(V[i]===0)for(j=0;j<lines[i].length;j++)if(!f[lines[i][j]]){f[lines[i][j]]=1;n--}return n}
+function generate(tier,seed){
+  var T=TIERS[tier],N=T.N,M=N*N*N,r=rng(seed*31+tier),lines=makeLines(N),fb=null;
+  for(var att=0;att<1500;att++){
+    var K=T.lo+ri(r,T.hi-T.lo+1),g=[],i,ord=[];
+    for(i=0;i<M;i++){g.push(0);ord.push(i)}
+    for(i=0;i<K;i++){var j=i+ri(r,M-i),t=ord[i];ord[i]=ord[j];ord[j]=t;g[ord[i]]=1+ri(r,T.C)}
+    // 每种颜色至少出现一次（难度 1 至少 3 种）
+    var used={},nu=0;for(i=0;i<M;i++)if(g[i]&&!used[g[i]]){used[g[i]]=1;nu++}
+    if(nu<Math.min(T.C,tier===1?3:4))continue;
+    if(hiddenLamp(N,lines,g))continue;
+    var V=views(lines,g);
+    var fr=freeCount(N,lines,V);
+    if(fr<K+(tier===1?3:tier===2?4:6))continue;
+    if(!fb)fb={g:g,V:V,K:K};
+    var n=countSol(N,lines,V,K,2,tier===3?30000:15000);
+    if(n===1)return {tier:tier,seed:seed,N:N,C:T.C,K:K,ans:g,V:V,lines:lines,unique:true,attempts:att+1};
+  }
+  if(!fb)return null;
+  return {tier:tier,seed:seed,N:N,C:T.C,K:fb.K,ans:fb.g,V:fb.V,lines:lines,unique:false,attempts:att};
+}
+
+var $=function(id){return document.getElementById(id)};
+var KEY='secai-v1',P=null,S=null,cur=1,rot=0,vEls=[],lEls=[];
+var SVGNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){var e=document.createElementNS(SVGNS,tag);for(var k in attrs)if(attrs.hasOwnProperty(k))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'C'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('c-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function shade(hex,f){var n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;function m(v){v=f<0?v*(1+f):v+(255-v)*f;return Math.max(0,Math.min(255,Math.round(v)))}return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
+
+/* 视图格子在网格里的显示顺序：返回该显示格对应的视线编号 */
+function viewOrder(N,which){ // which 0 正 1 右 2 俯；显示行从上到下
+  var o=[],row,col,NN=N*N;
+  for(row=0;row<N;row++)for(col=0;col<N;col++){
+    if(which===0)o.push((N-1-row)*N+col);            // z 从上到下, x 从左到右
+    else if(which===1)o.push(NN+(N-1-row)*N+col);    // z 从上到下, y 从前到后
+    else o.push(2*NN+(N-1-row)*N+col);               // y 从后到前, x 从左到右
+  }
+  return o;
+}
+var VT=[['正视图','从前往后看','左','右'],['右视图','从右往左看','前','后'],['俯视图','从上往下看','左','右']];
+function build(){
+  var N=P.N,vb=$('c-views'),w,i;vb.innerHTML='';vEls=[];
+  for(w=0;w<3;w++){
+    var card=document.createElement('div');card.className='vc';
+    card.innerHTML='<h3>'+VT[w][0]+' <small>'+VT[w][1]+'</small></h3><div class="vp"><div><div class="vg"></div><span class="ax"><span>'+VT[w][2]+'</span><span>目标</span><span>'+VT[w][3]+'</span></span></div><div><div class="vg me"></div><span class="ax"><span>'+VT[w][2]+'</span><span>你的</span><span>'+VT[w][3]+'</span></span></div></div>';
+    var gs=card.getElementsByClassName('vg'),ord=viewOrder(N,w),a=[],b=[];
+    for(var g=0;g<2;g++){gs[g].style.setProperty('--n',N);for(i=0;i<N*N;i++){var it=document.createElement('i');gs[g].appendChild(it);(g?b:a).push(it)}}
+    for(i=0;i<N*N;i++){var c=P.V[ord[i]];a[i].style.background=c?COLS[c]:''}
+    vEls.push({ord:ord,me:b});vb.appendChild(card);
+  }
+  // 层平面
+  var lb=$('c-layers');lb.innerHTML='';lEls=[];
+  for(var z=0;z<N;z++){
+    var lp=document.createElement('div');lp.className='lp';
+    lp.innerHTML='<b>第 '+(z+1)+' 层'+(z===0?'（底）':z===N-1?'（顶）':'')+'</b><span>后</span><div class="lg"></div><span>前</span>';
+    var lg=lp.getElementsByClassName('lg')[0];lg.style.setProperty('--n',N);
+    for(var row=0;row<N;row++)for(var col=0;col<N;col++){
+      var y=N-1-row,x=col,id=idx(N,x,y,z),bt=document.createElement('button');bt.type='button';bt.setAttribute('data-c',id);
+      lg.appendChild(bt);lEls[id]=bt;
+    }
+    lb.appendChild(lp);
+  }
+  // 调色盘
+  var pal=$('c-pal');pal.innerHTML='';
+  for(i=1;i<=P.C;i++){var pb=document.createElement('button');pb.type='button';pb.setAttribute('data-k',i);pb.style.background=COLS[i];pb.setAttribute('aria-label',CNAMES[i]);pal.appendChild(pb)}
+  var eb=document.createElement('button');eb.type='button';eb.setAttribute('data-k','0');eb.textContent='清空';pal.appendChild(eb);
+  if(cur>P.C)cur=1;
+  $('c-code').textContent=codeOf();$('c-lvl').value=String(P.tier);
+  $('c-uniq').textContent=P.unique?'这道题的答案是唯一的。':'这道题答案可能不唯一：三视图和灯数都对上就算过关。';
+}
+function drawIso(){
+  var N=P.N,sv=$('c-iso'),s=34,c30=0.866,t=0.78,gp=(1-t)/2;
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  function tr(X,Y){var u=X,v=N-Y,k,tmp;for(k=0;k<rot;k++){tmp=u;u=v;v=N-tmp}return [u,v]}
+  function pj(u,v,z){return ((u-v)*c30*s).toFixed(1)+','+((u+v)*0.5*s-z*s).toFixed(1)}
+  var W=N*c30*s+20;sv.setAttribute('viewBox',(-W)+' '+(-N*s-14)+' '+(2*W)+' '+(2*N*s+30));
+  // 底面与笼子
+  var a=tr(0,0),b=tr(N,0),cc=tr(N,N),d=tr(0,N);
+  el('polygon',{points:pj(a[0],a[1],0)+' '+pj(b[0],b[1],0)+' '+pj(cc[0],cc[1],0)+' '+pj(d[0],d[1],0),'class':'floor'},sv);
+  var corners=[[0,0],[N,0],[N,N],[0,N]],k;
+  for(k=0;k<4;k++){var p=tr(corners[k][0],corners[k][1]),q=tr(corners[(k+1)%4][0],corners[(k+1)%4][1]);
+    el('line',{x1:pj(p[0],p[1],0).split(',')[0],y1:pj(p[0],p[1],0).split(',')[1],x2:pj(q[0],q[1],0).split(',')[0],y2:pj(q[0],q[1],0).split(',')[1],'class':'cage'},sv);
+    el('line',{x1:pj(p[0],p[1],N).split(',')[0],y1:pj(p[0],p[1],N).split(',')[1],x2:pj(q[0],q[1],N).split(',')[0],y2:pj(q[0],q[1],N).split(',')[1],'class':'cage'},sv);
+    el('line',{x1:pj(p[0],p[1],0).split(',')[0],y1:pj(p[0],p[1],0).split(',')[1],x2:pj(p[0],p[1],N).split(',')[0],y2:pj(p[0],p[1],N).split(',')[1],'class':'cage'},sv);
+  }
+  var lab=[['前',N/2,-0.55],['右',N+0.55,N/2],['后',N/2,N+0.55],['左',-0.55,N/2]];
+  for(k=0;k<4;k++){var lp=tr(lab[k][1],lab[k][2]),xy=pj(lp[0],lp[1],0).split(',');var tx=el('text',{x:xy[0],y:+xy[1]+4},sv);tx.textContent=lab[k][0]}
+  // 灯块
+  var list=[],x,y,z;
+  for(z=0;z<N;z++)for(y=0;y<N;y++)for(x=0;x<N;x++){var col=S.g[idx(N,x,y,z)];if(!col)continue;var c0=tr(x,y),c1=tr(x+1,y+1),u0=Math.min(c0[0],c1[0]),v0=Math.min(c0[1],c1[1]);list.push([u0,v0,z,col])}
+  list.sort(function(A,B){return (A[0]+A[1]+A[2])-(B[0]+B[1]+B[2])});
+  for(k=0;k<list.length;k++){
+    var u=list[k][0]+gp,v=list[k][1]+gp,zz=list[k][2]+gp,hx=COLS[list[k][3]],u1=u+t,v1=v+t,z1=zz+t;
+    el('polygon',{points:pj(u1,v,zz)+' '+pj(u1,v1,zz)+' '+pj(u1,v1,z1)+' '+pj(u1,v,z1),fill:shade(hx,-0.32)},sv);
+    el('polygon',{points:pj(u,v1,zz)+' '+pj(u1,v1,zz)+' '+pj(u1,v1,z1)+' '+pj(u,v1,z1),fill:shade(hx,-0.12)},sv);
+    el('polygon',{points:pj(u,v,z1)+' '+pj(u1,v,z1)+' '+pj(u1,v1,z1)+' '+pj(u,v1,z1),fill:shade(hx,0.28)},sv);
+  }
+}
+function render(){
+  var N=P.N,MV=views(P.lines,S.g),ok=0,i,w;
+  for(w=0;w<3;w++){var ve=vEls[w];for(i=0;i<N*N;i++){var L=ve.ord[i],c=MV[L],eq=c===P.V[L];if(eq)ok++;ve.me[i].style.background=c?COLS[c]:'';ve.me[i].className=eq?'k':'x'}}
+  for(i=0;i<N*N*N;i++){var b=lEls[i],cc=S.g[i];b.style.background=cc?COLS[cc]:'';b.className=(cc?'f':'')+(S.hl===i?' hl':'');b.setAttribute('aria-label','第'+(Math.floor(i/N/N)+1)+'层 '+CNAMES[cc])}
+  var pb=$('c-pal').childNodes;for(i=0;i<pb.length;i++)pb[i].className=(+pb[i].getAttribute('data-k')===cur)?'on':'';
+  var n=lampCount(S.g);
+  $('c-cnt').textContent=n+'/'+P.K;$('c-cnt').style.color=n===P.K?'var(--green)':(n>P.K?'var(--red)':'');
+  $('c-ok').textContent=ok+'/'+(3*N*N);$('c-time').textContent=fmt(S.t);
+  drawIso();
+  return ok===3*N*N&&n===P.K;
+}
+function afterChange(){
+  var win=render();
+  if(win&&!S.done){S.done=true;msg('完成！三视图和灯数全对上了，用时 '+fmt(S.t)+'。','win')}
+  else if(!win&&S.done){S.done=false;msg('')}
+  save();
+}
+function setCell(i,v,silent){
+  if(S.g[i]===v)return;
+  S.undo.push([i,S.g[i]]);S.g[i]=v;S.hl=-1;
+  if(!silent)afterChange();
+}
+function load(tier,seed,state){
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;var M=P.N*P.N*P.N,g=[],i;for(i=0;i<M;i++)g.push(0);
+  S=state||{tier:tier,seed:seed,g:g,undo:[],t:0,done:false,hl:-1};S.tier=tier;S.seed=seed;S.hl=-1;
+  build();var win=render();
+  if(S.done&&win)msg('这道题已经完成了，用时 '+fmt(S.t)+'。点「新题」换一道。','win');else{S.done=false;msg('')}
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+$('c-layers').addEventListener('click',function(ev){
+  var t=ev.target;if(!t||!t.getAttribute||t.getAttribute('data-c')===null)return;
+  var i=+t.getAttribute('data-c');
+  setCell(i,(cur===0||S.g[i]===cur)?0:cur);
+});
+$('c-pal').addEventListener('click',function(ev){var t=ev.target;if(!t||!t.getAttribute||t.getAttribute('data-k')===null)return;cur=+t.getAttribute('data-k');render()});
+$('c-rot').addEventListener('click',function(){rot=(rot+1)%4;drawIso()});
+$('c-new').addEventListener('click',function(){load(+$('c-lvl').value,newSeed())});
+$('c-lvl').addEventListener('change',function(){load(+$('c-lvl').value,newSeed())});
+$('c-undo').addEventListener('click',function(){if(!S.undo.length){msg('没有可以撤销的操作。');return}var u=S.undo.pop();S.g[u[0]]=u[1];S.hl=-1;msg('');afterChange()});
+$('c-reset').addEventListener('click',function(){for(var i=0;i<S.g.length;i++)if(S.g[i])S.undo.push([i,S.g[i]]),S.g[i]=0;S.done=false;msg('已清空牢笼（计时继续，可以撤销）。');afterChange()});
+$('c-hint').addEventListener('click',function(){
+  if(S.done){msg('已经完成了。');return}
+  var N=P.N,i,best=-1,MV=views(P.lines,S.g);
+  // 先修"多出来或颜色不对"的灯，再补缺的灯；优先从顶层、前面开始
+  for(i=N*N*N-1;i>=0&&best<0;i--)if(S.g[i]&&S.g[i]!==P.ans[i])best=i;
+  for(i=N*N*N-1;i>=0&&best<0;i--)if(!S.g[i]&&P.ans[i])best=i;
+  if(best<0){msg('三视图已经对上了，检查一下灯数。');return}
+  var z=Math.floor(best/N/N);
+  setCell(best,P.ans[best],true);S.hl=best;
+  msg('提示：第 '+(z+1)+' 层高亮的格子'+(P.ans[best]?'应该放'+CNAMES[P.ans[best]]+'灯':'应该是空的')+(P.unique?'':'（按其中一种答案）')+'。');
+  afterChange();
+  void MV;
+});
+$('c-ans').addEventListener('click',function(){
+  for(var i=0;i<S.g.length;i++)if(S.g[i]!==P.ans[i]){S.undo.push([i,S.g[i]]);S.g[i]=P.ans[i]}
+  S.hl=-1;afterChange();if(S.done)msg('这是一种正确的摆法。','warn');
+});
+$('c-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/\s+/g,'').toUpperCase().match(/^#?C([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var c=parseCode($('code-in').value),out=$('code-msg');
+  if(!c){out.textContent='题号格式不对，应类似 C2-48213。';return}
+  if(load(c[0],c[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('c-time').textContent=fmt(S.t);
+  if(S.t%5===0)save();
+}
+function selftest(){
+  var out=[],bad=0,t0=Date.now();
+  for(var tier=1;tier<=3;tier++){
+    var mx=0,sum=0,cnt=20,uq=0,att=0;
+    for(var k=0;k<cnt;k++){
+      var seed=1+k*977,a=Date.now(),p=generate(tier,seed),dt=Date.now()-a;if(dt>mx)mx=dt;sum+=dt;
+      if(!p){bad++;out.push('FAIL gen '+tier+'-'+seed);continue}
+      if(p.unique)uq++;att+=p.attempts;
+      var v=views(p.lines,p.ans);if(v.join()!==p.V.join()||lampCount(p.ans)!==p.K){bad++;out.push('FAIL views '+tier+'-'+seed)}
+      P=p;S={tier:tier,seed:seed,g:p.ans.map(function(){return 0}),undo:[],t:0,done:false,hl:-1};build();render();
+      for(var h=0;h<200&&!S.done;h++)$('c-hint').click();
+      if(!S.done){bad++;out.push('FAIL win '+tier+'-'+seed)}
+    }
+    out.push('tier '+tier+': '+cnt+' 题, 唯一 '+uq+', 平均尝试 '+(att/cnt).toFixed(1)+', 平均 '+Math.round(sum/cnt)+'ms, 最慢 '+mx+'ms');
+  }
+  out.unshift('SELFTEST '+(bad?'BAD '+bad:'OK')+' total '+(Date.now()-t0)+'ms');
+  var pre=$('selftest');pre.hidden=false;pre.textContent=out.join('\n');document.title=out[0];
+}
+if(/[?&]selftest/.test(location.search)){selftest();return}
+var saved=null,hc=parseCode(location.hash);
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1&&Object.prototype.toString.call(saved.g)==='[object Array]'&&saved.g.length===Math.pow(TIERS[saved.tier].N,3)&&Object.prototype.toString.call(saved.undo)==='[object Array]';
+if(okSaved){for(var i=0;i<saved.g.length;i++){var v=saved.g[i];if(typeof v!=='number'||v<0||v>5||v!==Math.floor(v)){okSaved=false;break}}}
+if(hc&&!(okSaved&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(okSaved){saved.t=+saved.t||0;saved.done=!!saved.done;load(saved.tier,saved.seed,saved)}
+else load(1,newSeed());
+if(/[?&]demo/.test(location.search)){for(var dd=0;dd<6;dd++)$('c-hint').click()}
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="立面索引">
+<title>立面索引 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的立面索引谜题：在彩色图形矩阵里找出一块正方体展开图，折起来正好是题目给的正方体。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 立面索引 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.cubes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:640px}
+.cv{background:#0d1433;border-radius:14px;padding:6px 8px 8px;text-align:center;color:#c9d2ff;font-size:13px;flex:1 1 200px;max-width:300px}
+.cv svg{display:block;width:100%;max-width:220px;height:auto;margin:0 auto}
+.fc{stroke:#8ea0e0;stroke-width:1.5;stroke-linejoin:round}
+.mx{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;width:100%;max-width:560px;padding:6px;border-radius:12px;background:#0d1433}
+.mc{position:relative;aspect-ratio:1/1;min-height:28px;border:1px solid #2e3a6c;border-radius:5px;background:#141c40;padding:0;cursor:pointer;display:block}
+.mc svg{display:block;width:100%;height:100%}
+.mc.on{background:#6d8a10;border-color:#d4ff3a;box-shadow:0 0 0 2px #d4ff3a inset}
+.mc.hint{box-shadow:0 0 0 3px var(--acc) inset}
+.mc.win{background:#16683f;border-color:#5dffa5}
+.mc i{position:absolute;right:1px;bottom:0;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px;line-height:1.3}
+.pick{font-size:15px;color:var(--mut);width:100%;max-width:640px;margin:0}
+.pick b{color:var(--ink)}
+@supports not (aspect-ratio:1/1){
+.mc{height:0;padding-bottom:100%}.mc svg{position:absolute;left:0;top:0}
+.row>*,.stat>*,.code>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>立面索引</h1>
+  <p>题目给出一个正方体的两个视角，六个面各印一个彩色图形。在大矩阵里找出一块正方体展开图（6 格），折起来要和它一模一样。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-limian">
+    <div class="stage">
+      <p class="ttl">目标正方体 <small>同一个正方体，从两个对角方向看，六个面都看到了</small></p>
+      <div class="cubes" id="e-cubes"></div>
+      <p class="ttl">图形矩阵 <small>点格子选中/取消，选满 6 格后提交</small></p>
+      <div id="e-mx" class="mx" aria-label="图形矩阵"></div>
+      <p class="pick" id="e-pick"></p>
+    </div>
+    <aside class="side">
+      <h2>立面索引</h2>
+      <ol class="rules">
+        <li>上方是一个正方体：左图看到前、上、右三面，右图看到后、下、左三面。</li>
+        <li>大矩阵里藏着<b>唯一一块</b> 6 格的正方体展开图（11 种展开图都可能，可以旋转、翻面摆放），把它沿格线折起来（图案朝外），正好得到这个正方体。</li>
+        <li>颜色、形状、相对位置都要对；镜像的正方体不算。困难难度有三角形、箭头这类有方向的图形，折好后朝向也要一致。</li>
+        <li>选中 6 格后点「提交」：先判断是不是展开图，再判断折出来对不对。</li>
+      </ol>
+      <p class="hint">光看颜色不够：同色同形的图案在矩阵里会出现很多次，要看它们彼此的位置。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：先记住三对"对面"</h3>
+<p>两张图合起来正好六个面：左图的前/上/右，分别和右图的后/下/左相对。<b>对面在展开图里永远不相邻</b>：在一条直线上<b>隔一格</b>的两格，折起来就是对面。</p>
+<h3>第 2 步：从稀有图案下手</h3>
+<p>先在矩阵里找目标六个图案中出现次数最少的那一个，只在它周围找，范围立刻缩小。</p>
+<h3>第 3 步：对面检查排除一大半</h3>
+<p>在候选位置，看它隔一格的格子是不是它的对面图案；挨着的格子必须是它的邻面（不能是对面）。</p>
+<h3>第 4 步：用"绕角顺序"排除镜像</h3>
+<p>正方体一个角上有三个面。从外面看这个角，三个面按顺时针有固定顺序。左图里那个朝向你的角，顺时针是 上 → 右 → 前。展开图里，三个面围着同一个格点时，从图案那面看顺时针的顺序也必须一样；反了就是镜像。</p>
+<h3>小例子</h3>
+<p class="eg">    [上]
+[左][前][右][后]
+    [下]</p>
+<p>这是最常见的十字展开图：前与后、左与右、上与下都是"隔一格"。前、上、右三格围着一个格点（前的右上角），顺时针读是 上 → 右 → 前，和左图一致；如果矩阵里这三格的位置左右颠倒，就是镜像。</p>
+<h3>小技巧</h3>
+<ul><li>选错了不扣分，提交后会告诉你是"拼不成展开图"、"图案不对"还是"位置或朝向不对"。</li>
+<li>「提示」每次亮出答案里的一格。</li></ul>
+</details>
+      <div class="row">
+        <select id="e-lvl" aria-label="题目"><option value="1">简单：7×7</option><option value="2">标准：9×9</option><option value="3">困难：11×11，含有方向的图形</option></select>
+        <button class="btn pri" id="e-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn pri" id="e-sub">提交</button>
+        <button class="btn" id="e-hint">提示</button>
+        <button class="btn" id="e-clear">清除选择</button>
+        <button class="btn" id="e-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="e-time">0:00</b></span><span>已选 <b id="e-sel">0/6</b></span><span>题号 <b id="e-code"></b></span></p>
+      <p id="e-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 E2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);padding:12px;border-radius:12px;white-space:pre-wrap"></pre>
+</main>
+
+<footer class="band">
+  <p>随机题保证答案唯一：程序把目标正方体展开写进矩阵后，扫描矩阵里所有展开图摆放（每种展开图的各种旋转、翻面、位置），在 24 种转法下逐一比对，只允许这一处能折成目标正方体。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var TIERS={1:{n:7,shapes:[0,1,2,3,4],colors:4,ori:0},2:{n:9,shapes:[0,1,2,3,4,5],colors:5,ori:0},3:{n:11,shapes:[0,1,2,3,4,5,6,7],colors:5,ori:2}};
+var COLORS=['#ff4d5e','#ffd23f','#2bd46b','#2ec4f0','#b77bff'];
+var CN=['红','黄','绿','蓝','紫'];
+var SN=['圆','方块','菱形','十字','星','圆环','三角','箭头'];
+var ORI=[0,0,0,0,0,0,1,1];
+function star(){var p=[];for(var i=0;i<16;i++){var a=i*Math.PI/8,r=i%2?0.42:0.95;p.push((r*Math.sin(a)).toFixed(3)+' '+(-r*Math.cos(a)).toFixed(3))}return 'M'+p.join('L')+'Z'}
+var STAR=star();
+function symSVG(s,col){
+  var f=' fill="'+col+'"';
+  switch(s){
+    case 0:return '<circle r=".78"'+f+'/>';
+    case 1:return '<rect x="-.68" y="-.68" width="1.36" height="1.36" rx=".08"'+f+'/>';
+    case 2:return '<path d="M0-.92L.92 0L0 .92L-.92 0Z"'+f+'/>';
+    case 3:return '<path d="M-.27-.9h.54v.63h.63v.54h-.63v.63h-.54v-.63h-.63v-.54h.63Z"'+f+'/>';
+    case 4:return '<path d="'+STAR+'"'+f+'/>';
+    case 5:return '<circle r=".62" fill="none" stroke="'+col+'" stroke-width=".3"/>';
+    case 6:return '<path d="M0-.85L.85.68L-.85.68Z"'+f+'/>';
+    default:return '<path d="M0-.92L.82 0H.3V.88H-.3V0H-.82Z"'+f+'/>';
+  }
+}
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+/* 三维向量与正方体 */
+var NRM=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+var FN=['右','左','上','下','前','后'];
+function vidx(v){for(var i=0;i<6;i++)if(NRM[i][0]===v[0]&&NRM[i][1]===v[1]&&NRM[i][2]===v[2])return i;return -1}
+function neg(v){return [-v[0],-v[1],-v[2]]}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function mul(M,v){return [M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2],M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2],M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]]}
+function tr(M){return [[M[0][0],M[1][0],M[2][0]],[M[0][1],M[1][1],M[2][1]],[M[0][2],M[1][2],M[2][2]]]}
+var ROTS=[];
+(function(){var perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  for(var p=0;p<6;p++)for(var sg=0;sg<8;sg++){var M=[[0,0,0],[0,0,0],[0,0,0]];for(var i=0;i<3;i++)M[i][perms[p][i]]=(sg>>i)&1?-1:1;
+    var det=M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+    if(det===1)ROTS.push(M)}})();
+// 折叠：根格 R=(1,0,0) D=(0,-1,0) N=(0,0,1)，图案面朝外
+function fold(cells){
+  var map={},i;for(i=0;i<cells.length;i++)map[cells[i][0]+','+cells[i][1]]=i;
+  var fr=[];fr[0]={R:[1,0,0],D:[0,-1,0],N:[0,0,1]};var q=[0],seen={0:1};
+  while(q.length){var u=q.shift(),c=cells[u],F=fr[u];
+    var nb=[[1,0,{R:neg(F.N),D:F.D,N:F.R}],[-1,0,{R:F.N,D:F.D,N:neg(F.R)}],[0,1,{R:F.R,D:neg(F.N),N:F.D}],[0,-1,{R:F.R,D:F.N,N:neg(F.D)}]];
+    for(var k=0;k<4;k++){var j=map[(c[0]+nb[k][0])+','+(c[1]+nb[k][1])];if(j!==undefined&&!seen[j]){seen[j]=1;fr[j]=nb[k][2];q.push(j)}}}
+  var used={},out=[];
+  for(i=0;i<cells.length;i++){if(!fr[i])return null;var n=vidx(fr[i].N);if(used[n])return null;used[n]=1;
+    out.push({n:n,up:[vidx(neg(fr[i].D)),vidx(fr[i].R),vidx(fr[i].D),vidx(neg(fr[i].R))]})}
+  return out;
+}
+// 所有固定方向的正方体展开图
+var NETS=[];
+(function(){
+  function norm(cs){var mx=99,my=99,i;for(i=0;i<cs.length;i++){mx=Math.min(mx,cs[i][0]);my=Math.min(my,cs[i][1])}var o=[];for(i=0;i<cs.length;i++)o.push([cs[i][0]-mx,cs[i][1]-my]);o.sort(function(a,b){return a[1]-b[1]||a[0]-b[0]});return o}
+  function key(cs){var s=[];for(var i=0;i<cs.length;i++)s.push(cs[i][0]+','+cs[i][1]);return s.join(';')}
+  var lvl=[[[0,0]]];
+  for(var sz=2;sz<=6;sz++){var nx={},arr=[];
+    for(var a=0;a<lvl.length;a++){var cs=lvl[a],has={};for(var i=0;i<cs.length;i++)has[cs[i][0]+','+cs[i][1]]=1;
+      for(i=0;i<cs.length;i++){var D=[[1,0],[-1,0],[0,1],[0,-1]];for(var d=0;d<4;d++){var x=cs[i][0]+D[d][0],y=cs[i][1]+D[d][1];if(has[x+','+y])continue;var nc=norm(cs.concat([[x,y]])),k=key(nc);if(!nx[k]){nx[k]=1;arr.push(nc)}}}}
+    lvl=arr}
+  for(var t=0;t<lvl.length;t++){var f=fold(lvl[t]);if(f){var w=0,h=0;for(var j=0;j<6;j++){w=Math.max(w,lvl[t][j][0]);h=Math.max(h,lvl[t][j][1])}NETS.push({cells:lvl[t],f:f,w:w+1,h:h+1})}}
+})();
+function symOf(c){return c.s*10+c.c}
+function cubeFrom(cells,grid,N,f){
+  var cube=[];for(var i=0;i<6;i++){var g=grid[cells[i][1]*N+cells[i][0]];cube[f[i].n]={sym:symOf(g),s:g.s,u:f[i].up[g.o]}}
+  return cube;
+}
+function cubeEq(A,B){
+  for(var m=0;m<ROTS.length;m++){var M=ROTS[m],ok=true;
+    for(var i=0;i<6&&ok;i++){var j=vidx(mul(M,NRM[i]));if(B[j].sym!==A[i].sym)ok=false;else if(ORI[A[i].s]&&B[j].u!==vidx(mul(M,NRM[A[i].u])))ok=false}
+    if(ok)return M}
+  return null;
+}
+function rotCube(A,M){var B=[];for(var i=0;i<6;i++)B[vidx(mul(M,NRM[i]))]={sym:A[i].sym,s:A[i].s,u:vidx(mul(M,NRM[A[i].u]))};return B}
+function scan(grid,N,A,limit){
+  var tset={},i,res=[];for(i=0;i<6;i++)tset[A[i].sym]=1;
+  for(var t=0;t<NETS.length;t++){var nt=NETS[t];
+    for(var oy=0;oy+nt.h<=N;oy++)for(var ox=0;ox+nt.w<=N;ox++){
+      var ok=true,seen={},cells=[];
+      for(i=0;i<6;i++){var x=ox+nt.cells[i][0],y=oy+nt.cells[i][1],sy=symOf(grid[y*N+x]);if(!tset[sy]||seen[sy]){ok=false;break}seen[sy]=1;cells.push([x,y])}
+      if(!ok)continue;
+      if(cubeEq(A,cubeFrom(cells,grid,N,nt.f))){res.push(cells);if(res.length>=limit)return res}
+    }}
+  return res;
+}
+function cellKey(cells){var a=[];for(var i=0;i<cells.length;i++)a.push(cells[i][1]*100+cells[i][0]);a.sort(function(x,y){return x-y});return a.join(',')}
+function randCell(r,T){var s=T.shapes[ri(r,T.shapes.length)];return {s:s,c:ri(r,T.colors),o:ri(r,4)}}
+function generate(tier,seed){
+  var T=TIERS[tier],r=rng(seed*7+tier),N=T.n;
+  for(var att=0;att<60;att++){
+    var grid=[],i,j;for(i=0;i<N*N;i++)grid.push(randCell(r,T));
+    // 目标六面：互不相同；困难题含 1～2 个有方向的图形
+    var syms=[],faces=[],guard=0;
+    var nOri=T.ori?1+ri(r,T.ori):0;
+    while(faces.length<6&&guard++<500){var c=randCell(r,T);if(faces.length<nOri){if(!ORI[c.s])continue}else if(ORI[c.s]&&T.ori)continue;if(syms.indexOf(symOf(c))>=0)continue;syms.push(symOf(c));faces.push(c)}
+    shuffle(r,faces);
+    var nt=NETS[ri(r,NETS.length)],ox=ri(r,N-nt.w+1),oy=ri(r,N-nt.h+1),tcells=[],tk={};
+    for(i=0;i<6;i++){var x=ox+nt.cells[i][0],y=oy+nt.cells[i][1];grid[y*N+x]=faces[i];tcells.push([x,y]);tk[y*N+x]=1}
+    // 诱饵：镜像展开图、交换两面的同形展开图，放在别处
+    var nd=tier===1?1:tier===2?2:4;
+    for(var d=0;d<nd;d++){
+      var mirror=d%2===0,cs=[],cont=[],mw=0;
+      for(i=0;i<6;i++)mw=Math.max(mw,nt.cells[i][0]);
+      for(i=0;i<6;i++){var f=faces[i];
+        if(mirror){cs.push([mw-nt.cells[i][0],nt.cells[i][1]]);cont.push({s:f.s,c:f.c,o:(4-f.o)%4})}
+        else{cs.push(nt.cells[i]);cont.push({s:f.s,c:f.c,o:f.o})}}
+      if(!mirror){var a=ri(r,6),b=(a+1+ri(r,5))%6,tm=cont[a];cont[a]=cont[b];cont[b]=tm}
+      for(var tries=0;tries<20;tries++){var dx=ri(r,N-nt.w+1),dy=ri(r,N-nt.h+1),clash=false;
+        for(i=0;i<6;i++)if(tk[(dy+cs[i][1])*N+dx+cs[i][0]])clash=true;
+        if(clash)continue;for(i=0;i<6;i++)grid[(dy+cs[i][1])*N+dx+cs[i][0]]=cont[i];break}
+    }
+    var A=cubeFrom(tcells,grid,N,nt.f),tkey=cellKey(tcells),fixed=false;
+    for(var it=0;it<200;it++){
+      var m=scan(grid,N,A,3),extra=null;
+      for(i=0;i<m.length;i++)if(cellKey(m[i])!==tkey){extra=m[i];break}
+      if(!extra){fixed=true;break}
+      var cand=[];for(i=0;i<6;i++)if(!tk[extra[i][1]*N+extra[i][0]])cand.push(extra[i]);
+      var pc=cand[ri(r,cand.length)];grid[pc[1]*N+pc[0]]=randCell(r,T);
+    }
+    if(!fixed)continue;
+    var Md=ROTS[ri(r,ROTS.length)];
+    return {tier:tier,seed:seed,n:N,grid:grid,ans:tcells,A:A,Md:Md,D:rotCube(A,Md)};
+  }
+  return null;
+}
+function check(P,sel){
+  // 返回 {code:'n'不连通/不是展开图,'s'图案不对,'p'位置朝向不对,'ok', M}
+  var cells=[];for(var i=0;i<sel.length;i++)cells.push([sel[i]%P.n,Math.floor(sel[i]/P.n)]);
+  var f=fold(cells);if(!f)return {code:'n'};
+  var B=cubeFrom(cells,P.grid,P.n,f),M=cubeEq(P.A,B);
+  if(M)return {code:'ok',M:M,f:f};
+  var a=[],b=[];for(i=0;i<6;i++){a.push(P.A[i].sym);b.push(B[i].sym)}a.sort();b.sort();
+  return {code:a.join()===b.join()?'p':'s'};
+}
+
+var $=function(id){return document.getElementById(id)};
+var KEY='limian-v1',P=null,S=null,labels=null;
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'E'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('e-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+/* 等轴测视图 */
+function cubeSVG(D,view){
+  var K=62,c30=0.8660254;
+  function pr(p){var sx=view===1?(p[0]-p[2])*c30:(p[2]-p[0])*c30,sy=-p[1]+(p[0]+p[2])*0.5;return [sx*K,sy*K]}
+  var vis=view===1?[0,2,4]:[1,3,5],s='';
+  for(var k=0;k<3;k++){var fi=vis[k],n=NRM[fi],F=D[fi],U=NRM[F.u],Rv=cross(U,n);
+    var c=[n[0]/2,n[1]/2,n[2]/2],pts=[],sg=[[1,1],[1,-1],[-1,-1],[-1,1]];
+    for(var q=0;q<4;q++){var p=[c[0]+.5*(sg[q][0]*Rv[0]+sg[q][1]*U[0]),c[1]+.5*(sg[q][0]*Rv[1]+sg[q][1]*U[1]),c[2]+.5*(sg[q][0]*Rv[2]+sg[q][1]*U[2])],pp=pr(p);pts.push(pp[0].toFixed(1)+','+pp[1].toFixed(1))}
+    s+='<polygon class="fc" fill="'+['#1e2a63','#1e2a63','#2a3a80','#141c48','#18225a','#18225a'][fi]+'" points="'+pts.join(' ')+'"/>';
+    var o=pr(c),e=0.38,a=pr([c[0]+e*Rv[0],c[1]+e*Rv[1],c[2]+e*Rv[2]]),b=pr([c[0]-e*U[0],c[1]-e*U[1],c[2]-e*U[2]]);
+    var sym=F.sym,shape=Math.floor(sym/10),col=sym%10;
+    s+='<g transform="matrix('+(a[0]-o[0]).toFixed(3)+' '+(a[1]-o[1]).toFixed(3)+' '+(b[0]-o[0]).toFixed(3)+' '+(b[1]-o[1]).toFixed(3)+' '+o[0].toFixed(2)+' '+o[1].toFixed(2)+')">'+symSVG(shape,COLORS[col])+'</g>';
+  }
+  return '<svg viewBox="-60 -66 120 132">'+s+'</svg>';
+}
+function buildCubes(){
+  $('e-cubes').innerHTML='<div class="cv">'+cubeSVG(P.D,1)+'从右上前方看：前 · 上 · 右</div><div class="cv">'+cubeSVG(P.D,2)+'从左下后方看：后 · 下 · 左</div>';
+}
+function buildMx(){
+  var h='',N=P.n;
+  for(var i=0;i<N*N;i++){var g=P.grid[i];h+='<button type="button" class="mc" data-i="'+i+'" aria-label="第 '+(Math.floor(i/N)+1)+' 行第 '+(i%N+1)+' 列 '+CN[g.c]+SN[g.s]+'"><svg viewBox="-1.1 -1.1 2.2 2.2"><g transform="rotate('+(ORI[g.s]?g.o*90:0)+')">'+symSVG(g.s,COLORS[g.c])+'</g></svg></button>'}
+  var mx=$('e-mx');mx.style.setProperty('--n',N);mx.innerHTML=h;
+}
+function render(){
+  var bs=$('e-mx').childNodes,hintSet={},i;
+  for(i=0;i<S.hint&&i<6;i++)hintSet[P.ans[i][1]*P.n+P.ans[i][0]]=1;
+  for(i=0;i<bs.length;i++){var on=S.sel.indexOf(i)>=0;bs[i].className='mc'+(on?(S.done?' win':' on'):'')+(hintSet[i]&&!S.done?' hint':'');
+    var lab=bs[i].getElementsByTagName('i')[0];if(lab)bs[i].removeChild(lab);
+    if(S.done&&labels&&labels[i]){var el=document.createElement('i');el.textContent=labels[i];bs[i].appendChild(el)}}
+  $('e-sel').textContent=S.sel.length+'/6';$('e-time').textContent=fmt(S.t);
+}
+function computeLabels(){
+  var res=check(P,S.sel);labels={};if(res.code!=='ok')return;
+  var Mi=tr(res.M);
+  for(var i=0;i<6;i++){var nB=NRM[res.f[i].n],nA=mul(Mi,nB),nD=mul(P.Md,nA);labels[S.sel[i]]=FN[vidx(nD)]}
+}
+function load(tier,seed,state){
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;var ok=state&&Object.prototype.toString.call(state.sel)==='[object Array]'&&state.sel.length<=6;
+  if(ok)for(var i=0;i<state.sel.length;i++){var v=state.sel[i];if(typeof v!=='number'||v<0||v>=P.n*P.n||v!==Math.floor(v))ok=false}
+  S=ok?state:{tier:tier,seed:seed,sel:[],t:0,hint:0,tries:0,done:false};
+  S.tier=tier;S.seed=seed;S.hint=+S.hint||0;S.tries=+S.tries||0;labels=null;
+  if(S.done){if(check(P,S.sel).code==='ok')computeLabels();else S.done=false}
+  buildCubes();buildMx();render();
+  $('e-code').textContent=codeOf();$('e-lvl').value=String(tier);
+  if(S.done)msg('这道题已经完成了，用时 '+fmt(S.t)+'。点「新题」换一道。','win');else msg('');
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+function tapCell(i){
+  if(S.done)return;
+  var k=S.sel.indexOf(i);
+  if(k>=0)S.sel.splice(k,1);
+  else{if(S.sel.length>=6){msg('已经选了 6 格，先点一个已选的格子取消。','warn');return}S.sel.push(i)}
+  msg('');render();save();
+}
+function submit(){
+  if(S.done){msg('已经完成了，点「新题」换一道。','win');return}
+  if(S.sel.length<6){msg('要选满 6 格才能提交（现在 '+S.sel.length+' 格）。','warn');return}
+  S.tries++;var res=check(P,S.sel);
+  if(res.code==='n')msg('这 6 格拼不成正方体展开图（要连成一片，并且折起来六个面不重叠）。','warn');
+  else if(res.code==='s')msg('能折成正方体，但图案和目标不一样（颜色或形状对不上）。','warn');
+  else if(res.code==='p')msg('图案都对，但位置'+(P.tier===3?'或朝向':'')+'不对，折出来和目标不一样（可能是镜像）。','warn');
+  else{S.done=true;computeLabels();msg('完成！折起来正好是目标正方体，用时 '+fmt(S.t)+'，提交 '+S.tries+' 次'+(S.hint?'，用了 '+S.hint+' 次提示':'')+'。格子上标出了每格对应的面。','win')}
+  render();save();
+}
+$('e-mx').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!(t.getAttribute&&t.getAttribute('data-i')))t=t.parentNode;if(t&&t!==this)tapCell(+t.getAttribute('data-i'))});
+$('e-new').addEventListener('click',function(){load(+$('e-lvl').value,newSeed())});
+$('e-lvl').addEventListener('change',function(){load(+$('e-lvl').value,newSeed())});
+$('e-sub').addEventListener('click',submit);
+$('e-clear').addEventListener('click',function(){if(S.done)return;S.sel=[];msg('');render();save()});
+$('e-hint').addEventListener('click',function(){
+  if(S.done)return;
+  if(S.hint>=6){msg('答案的 6 格都已经亮出来了。');return}
+  S.hint++;var c=P.ans[S.hint-1];
+  msg('提示：答案包含第 '+(c[1]+1)+' 行第 '+(c[0]+1)+' 列（橙框）。'+(S.hint>=6?'全部 6 格都亮出来了。':''));render();save();
+});
+$('e-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/^#/,'').replace(/\s+/g,'').toUpperCase().match(/^E([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=parseCode($('code-in').value),out=$('code-msg');
+  if(!m){out.textContent='题号格式不对，应类似 E2-48213。';return}
+  if(load(m[0],m[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('e-time').textContent=fmt(S.t);
+  if(S.t%5===0)save();
+}
+function selftest(){
+  var out=[],t0=Date.now(),fails=0,tot=0,maxMs=0;
+  out.push('固定方向展开图 '+NETS.length+' 种（11 种展开图共 64 种摆法），旋转 '+ROTS.length+' 种（应为 24）');
+  // 十字展开图：前与后、左与右、上与下隔一格
+  var f=fold([[1,1],[1,0],[0,1],[2,1],[3,1],[1,2]]);
+  out.push('十字折叠 '+(f&&f[0].n===4&&f[1].n===2&&f[2].n===1&&f[3].n===0&&f[4].n===5&&f[5].n===3?'OK':'FAIL'));
+  for(var tier=1;tier<=3;tier++)for(var s=1;s<=40;s++){
+    var a=Date.now(),p=generate(tier,s*977%99999+1),ms=Date.now()-a;if(ms>maxMs)maxMs=ms;tot++;
+    if(!p){fails++;out.push('生成失败 '+tier+'-'+s);continue}
+    var m=scan(p.grid,p.n,p.A,5),ok=m.length===1&&cellKey(m[0])===cellKey(p.ans);
+    P=p;var sel=[];for(var i=0;i<6;i++)sel.push(p.ans[i][1]*p.n+p.ans[i][0]);if(check(p,sel).code!=='ok')ok=false;
+    // 显示用的正方体必须与目标等价，而镜像不等价
+    if(!cubeEq(p.A,p.D))ok=false;
+    var mir=[];for(i=0;i<6;i++){var n=NRM[i],mi=vidx([-n[0],n[1],n[2]]),u=NRM[p.A[i].u];mir[mi]={sym:p.A[i].sym,s:p.A[i].s,u:vidx([-u[0],u[1],u[2]])}}
+    if(cubeEq(p.A,mir))ok=false;
+    if(!ok){fails++;out.push('校验失败 '+tier+'-'+s+' 匹配数 '+m.length)}
+  }
+  out.push('共 '+tot+' 题，失败 '+fails+'，单题最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
+  load(3,4242);for(var k=0;k<6;k++)$('e-hint').click();
+  for(k=0;k<6;k++)tapCell(P.ans[k][1]*P.n+P.ans[k][0]);
+  $('e-sub').click();
+  out.push('UI 胜利判定 '+(S.done&&$('e-msg').className.indexOf('win')>=0?'OK':'FAIL')+'，标注 '+(labels?Object.keys(labels).length:0)+' 格');
+  var el=$('selftest');el.style.display='block';el.textContent=out.join('\n');
+  try{localStorage.removeItem(KEY)}catch(e){}
+}
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1;
+var hc=parseCode(location.hash);
+if(location.search.indexOf('selftest')>=0)selftest();
+else if(hc&&!(okSaved&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(okSaved){saved.t=+saved.t||0;saved.done=!!saved.done;load(saved.tier,saved.seed,saved)}
+else load(1,newSeed());
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

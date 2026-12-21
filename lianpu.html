@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="五轮脸谱">
+<title>五轮脸谱 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的五轮脸谱谜题：推演五个转盘的转动，把脸谱碎片放进正确的初始槽位，让每轮转完中盘都拼出目标脸谱。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 五轮脸谱 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.lp-wrap{width:100%;max-width:500px}
+.lp-wrap svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.dk{fill:var(--cell);stroke:var(--line);stroke-width:2;fill-opacity:.8}
+.d4 .dk{fill:var(--card);fill-opacity:.35;stroke:var(--acc);stroke-width:3;stroke-dasharray:9 6}
+.lp-lbl{fill:var(--mut);font-size:22px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.d4 .lp-lbl{fill:var(--acc)}
+.lp-notch{fill:var(--mut)}
+.d4 .lp-notch{fill:var(--acc)}
+.lp-slot{fill:var(--card);stroke:var(--mut);stroke-opacity:.6;stroke-width:2;stroke-dasharray:4 4}
+.lp-slot.c{stroke:var(--acc);stroke-opacity:1}
+.lp-slot.hint{stroke:var(--acc);stroke-width:6;stroke-dasharray:none;stroke-opacity:1;animation:lpp 1s ease-in-out infinite alternate}
+@keyframes lpp{from{stroke-opacity:1}to{stroke-opacity:.2}}
+.lp-hit{fill:transparent;cursor:pointer}
+.ghost{fill:none;stroke:var(--mut);stroke-opacity:.45;stroke-width:2.5;stroke-dasharray:4 5}
+.wo{fill:none;stroke:#000;stroke-opacity:.3;stroke-width:1.5}
+.tgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;width:100%;max-width:640px}
+.tg{border:2px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;font-size:13px;color:var(--mut);line-height:1.35}
+.tg b{color:var(--ink);display:block;font-size:14px}
+.tg .fc{display:flex;justify-content:center;gap:4px;align-items:center;margin:4px 0}
+.tg svg{width:70px;height:70px}
+.tg .res svg{width:44px;height:44px}
+.tg .rot{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
+.tg.ok{border-color:var(--green);background:var(--ok)}
+.tg.bad{border-color:var(--red);background:var(--bad)}
+.tg.hl{box-shadow:0 0 0 3px var(--acc)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;width:100%;max-width:640px}
+.pc{position:relative;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:3px;cursor:pointer;color:var(--ink);min-height:70px}
+.pc svg{width:100%;max-width:76px;height:auto;display:block;margin:0 auto}
+.pc span{position:absolute;top:1px;left:4px;font-size:11px;font-weight:700;color:var(--mut)}
+.pc.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.pc.used{opacity:.22}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="lpw0" clipPathUnits="userSpaceOnUse"><path d="M0 0L-60-60L60-60Z"/></clipPath>
+<clipPath id="lpw1" clipPathUnits="userSpaceOnUse"><path d="M0 0L60-60L60 60Z"/></clipPath>
+<clipPath id="lpw2" clipPathUnits="userSpaceOnUse"><path d="M0 0L60 60L-60 60Z"/></clipPath>
+<clipPath id="lpw3" clipPathUnits="userSpaceOnUse"><path d="M0 0L-60 60L-60-60Z"/></clipPath>
+</defs></svg>
+<header class="band">
+  <h1>五轮脸谱</h1>
+  <p>五个转盘排成十字，中盘和四个外盘共用槽位。推演每轮转动后碎片会跑到哪儿，把碎片放进正确的初始槽，让每轮转完中盘都拼出目标脸谱。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-lianpu">
+    <div class="stage">
+      <p class="ttl">目标脸谱与转动规则 <small>每轮按 上→下→左→右→中 依次顺时针转</small></p>
+      <div id="k-tgs" class="tgs"></div>
+      <p class="ttl">转盘 <small>先点下方碎片墙里的一片，再点盘上的槽；点已放的槽可取回</small></p>
+      <div class="lp-wrap" id="k-board" aria-label="转盘"></div>
+      <p class="ttl">碎片墙 <small>每片是一张脸谱的四分之一；有干扰片，颜色或细节略有不同</small></p>
+      <div id="k-wall" class="wall" aria-label="碎片墙"></div>
+    </div>
+    <aside class="side">
+      <h2>五轮脸谱</h2>
+      <ol class="rules">
+        <li>五个转盘排成十字，每个盘有 4 个槽（上、右、下、左）。中盘的 4 个槽同时也属于旁边那个外盘（<b>共用槽</b>），所以一共 16 个槽。</li>
+        <li>每轮按 <b>上→下→左→右→中</b> 的顺序，各盘依次<b>顺时针</b>转给定角度。转盘带着槽里的碎片一起走；共用槽里的碎片跟着正在转的那个盘走。碎片像摩天轮的吊舱一样始终保持正立。</li>
+        <li>每片碎片是一张脸谱的四分之一：上瓣、右瓣、下瓣或左瓣。目标：把碎片放进初始槽位，使第 1 轮转完后中盘 4 个槽正好拼成脸谱 1，第 2 轮（接着转，不复位）后拼成脸谱 2……</li>
+        <li>碎片墙里混有干扰片，颜色或某个细节不一样，要看仔细。放好后点「演示转动」看每轮结果，全部拼对就过关。</li>
+      </ol>
+      <p class="hint">只有最后会进中盘的碎片才重要，其他槽可以空着。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：倒着推，不要正着试</h3>
+<p>正着试要在脑子里转一大堆碎片。倒着推只追一片：<b>"第 t 轮后在中盘某格的碎片，把转动倒着做一遍，它最初在哪？"</b>倒推时顺序也要倒过来：先撤销中盘，再撤销右、左、下、上；每个盘<b>逆时针</b>转回同样的角度。</p>
+<h3>第 2 步：盯住共用槽</h3>
+<p>中盘的上格就是上盘的下格，右格就是右盘的左格，以此类推。一片碎片想进中盘，最后一步要么是中盘把它转到位，要么是外盘把它送进共用槽。</p>
+<h3>第 3 步：同一轮里顺序很要紧</h3>
+<p>外盘先转、中盘最后转。所以外盘刚送进共用槽的碎片，紧接着会被中盘带走转一圈。倒推时先撤销中盘，才能知道它是从哪个共用槽进来的。</p>
+<h3>小例子</h3>
+<p class="eg">第 1 轮：上 90°，下 0°，左 0°，右 0°，中 90°
+问：脸谱 1 的右瓣最初放哪？</p>
+<ol><li>第 1 轮后它在中盘<b>右格</b>。先撤销中盘（逆时针 90°）：右格 ← 上格，所以中盘转之前它在中盘<b>上格</b>。</li>
+<li>右、左、下都是 0°，跳过。撤销上盘（逆时针 90°）：中盘上格 = 上盘的下格，下格 ← 右格，所以它最初在<b>上盘的右格</b>。</li></ol>
+<p>第 2 轮的目标就从第 1 轮结束时的状态继续往前倒推：先撤销第 2 轮，再撤销第 1 轮。</p>
+<h3>小技巧</h3>
+<ul><li>先挑一张脸谱的四瓣，把它们的初始槽都推出来，再去碎片墙找片。</li>
+<li>「提示位置」会让某个槽闪烁，并告诉你它该放哪张脸谱的哪一瓣，但不告诉你是墙上哪一片。</li>
+<li>认片时对比：底色、主色、点缀色，以及该瓣里的图案（额头纹/眉形、眼形/腮纹、鼻形/嘴形）。</li></ul>
+</details>
+      <div class="row">
+        <select id="k-lvl" aria-label="题目"><option value="1">简单：2 张脸谱（2 轮）</option><option value="2">标准：4 张脸谱</option><option value="3">困难：4 张 + 更多更像的干扰片</option></select>
+        <button class="btn pri" id="k-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn pri" id="k-demo">演示转动</button>
+        <button class="btn" id="k-check">检查</button>
+        <button class="btn" id="k-hint">提示位置</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="k-undo">撤销</button>
+        <button class="btn" id="k-reset">清空</button>
+        <button class="btn" id="k-ans">看答案</button>
+        <button class="btn" id="k-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="k-time">0:00</b></span><span>已放 <b id="k-put">0/0</b></span><span>题号 <b id="k-code"></b></span></p>
+      <p id="k-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 K2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);padding:12px;border-radius:12px;white-space:pre-wrap"></pre>
+</main>
+
+<footer class="band">
+  <p>随机题保证有解且答案唯一：程序先随机转动规则，模拟出每轮进入中盘的 16（简单题 8）片碎片各来自哪个初始槽，要求互不重复；干扰片和真碎片在看得见的地方至少有一处不同。</p>
+  <p>规则为练习改编版：转盘与碎片简化为"每盘 4 槽、碎片保持正立"，脸谱图案为几何绘制。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var TIERS={1:{T:2,dis:3,sim:0},2:{T:4,dis:6,sim:0.35},3:{T:4,dis:12,sim:0.85}};
+var DIRV=[[0,-1],[1,0],[0,1],[-1,0]];
+var DC=[[0,-2],[0,2],[-2,0],[2,0],[0,0]];
+var DN=['上','下','左','右','中'];
+var PN=['上瓣','右瓣','下瓣','左瓣'];
+var SLOTPOS=[],DISCS=[];
+(function(){var order=[4,0,1,2,3];for(var oi=0;oi<5;oi++){var i=order[oi],c=DC[i],ds=[];for(var d=0;d<4;d++){var x=c[0]+DIRV[d][0],y=c[1]+DIRV[d][1],id=-1;for(var s=0;s<SLOTPOS.length;s++)if(SLOTPOS[s][0]===x&&SLOTPOS[s][1]===y)id=s;if(id<0){id=SLOTPOS.length;SLOTPOS.push([x,y])}ds.push(id)}DISCS[i]=ds}})();
+var NS_=SLOTPOS.length;
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function applyRot(occ,i,k){if(!k)return;var ds=DISCS[i],old=[],d;for(d=0;d<4;d++)old.push(occ[ds[d]]);for(d=0;d<4;d++)occ[ds[(d+k)%4]]=old[d]}
+function sources(rounds){var occ=[],s,t,i,out=[];for(s=0;s<NS_;s++)occ.push(s);for(t=0;t<rounds.length;t++){for(i=0;i<5;i++)applyRot(occ,i,rounds[t][i]);out.push([occ[0],occ[1],occ[2],occ[3]])}return out}
+
+/* 脸谱：半径 50 的坐标系，四瓣按对角线切分 */
+var MAINS=['#c81d25','#1b1b1f','#2456c9','#13865a','#7a35d4','#d98a00'];
+var BASES=['#fbf3e4','#f7cfc4','#dce6f5','#ffe08a'];
+var ACCS=['#ffffff','#ffd23f','#e5383b','#1b1b1f'];
+function badCombo(f){return (f.m===0&&f.a===2)||(f.m===1&&f.a===3)||(f.m===5&&f.a===1)||(f.m===5&&f.b===3)}
+var FH=[
+function(M,A){return '<rect x="-4.5" y="-47" width="9" height="24" rx="3" fill="'+M+'"/><circle cy="-31" r="3" fill="'+A+'"/>'},
+function(M,A){return '<path d="M0-47L9-34L0-21L-9-34Z" fill="'+M+'"/><path d="M0-40L4-34L0-28L-4-34Z" fill="'+A+'"/>'},
+function(M,A){return '<circle cy="-35" r="10" fill="'+M+'"/><circle cy="-35" r="4.5" fill="'+A+'"/>'},
+function(M,A){return '<path d="M0-48C9-38 8-28 0-21C-8-28-9-38 0-48Z" fill="'+M+'"/><path d="M0-40C3-35 3-30 0-27C-3-30-3-35 0-40Z" fill="'+A+'"/>'},
+function(M){return '<circle cy="-42" r="4.5" fill="'+M+'"/><circle cx="-7" cy="-31" r="4.5" fill="'+M+'"/><circle cx="7" cy="-31" r="4.5" fill="'+M+'"/>'}];
+var BR=[
+function(M){return '<path d="M-10-25Q-18-34-29-32" fill="none" stroke="'+M+'" stroke-width="4.5" stroke-linecap="round"/>'},
+function(M){return '<path d="M-10-23L-30-36L-27-30Z" fill="'+M+'" stroke="'+M+'" stroke-width="2" stroke-linejoin="round"/>'},
+function(M){return '<path d="M-10-27L-28-32L-28-38L-10-32Z" fill="'+M+'"/>'}];
+var EY=[
+function(M,A,B){return '<ellipse cx="-26" cy="-4" rx="13" ry="9" fill="'+M+'"/><ellipse cx="-26" cy="-4" rx="7.5" ry="3.8" fill="'+B+'"/><circle cx="-24" cy="-4" r="2.4" fill="'+M+'"/>'},
+function(M,A){return '<circle cx="-26" cy="-4" r="12" fill="'+M+'"/><circle cx="-26" cy="-4" r="7" fill="'+A+'"/><circle cx="-26" cy="-4" r="3" fill="'+M+'"/>'},
+function(M,A){return '<path d="M-11-3L-40-16L-35 8Z" fill="'+M+'"/><ellipse cx="-27" cy="-4" rx="6" ry="3" fill="'+A+'" transform="rotate(20 -27 -4)"/>'},
+function(M,A,B){return '<path d="M-13-7Q-26-20-40-7Q-31 13-23 19Q-19 5-13-7Z" fill="'+M+'"/><ellipse cx="-26" cy="-6" rx="6" ry="3.2" fill="'+B+'"/>'}];
+var CK=[
+function(){return ''},
+function(M,A){return '<circle cx="-35" cy="15" r="5" fill="'+A+'" stroke="'+M+'" stroke-width="2"/>'},
+function(M){return '<path d="M-27 15L-41 9M-29 21L-42 17M-32 27L-40 24" stroke="'+M+'" stroke-width="2.5" stroke-linecap="round"/>'}];
+var NO=[
+function(M){return '<path d="M0 10L-7 25L7 25Z" fill="'+M+'"/>'},
+function(M,A,B){return '<ellipse cy="21" rx="7" ry="5.5" fill="'+M+'"/><circle cx="-3" cy="22" r="1.6" fill="'+B+'"/><circle cx="3" cy="22" r="1.6" fill="'+B+'"/>'}];
+var MO=[
+function(M){return '<path d="M-13 33Q0 42 13 33" fill="none" stroke="'+M+'" stroke-width="4.5" stroke-linecap="round"/>'},
+function(M,A){return '<rect x="-13" y="30" width="26" height="15" rx="4" fill="'+M+'"/><path d="M-8 36H8" stroke="'+A+'" stroke-width="2.5"/>'},
+function(M){return '<path d="M-17 34L-6 30L0 35L6 30L17 34L0 45Z" fill="'+M+'"/>'},
+function(M){return '<circle cx="-8" cy="35" r="3.5" fill="'+M+'"/><circle cy="40" r="3.5" fill="'+M+'"/><circle cx="8" cy="35" r="3.5" fill="'+M+'"/>'}];
+var RANGE={m:MAINS.length,b:BASES.length,a:ACCS.length,fh:FH.length,br:BR.length,ey:EY.length,ck:CK.length,ns:NO.length,mo:MO.length};
+var FEAT=[['fh','br'],['ey','ck'],['ns','mo'],['ey','ck']];
+function accUsed(f,p){if(p===0)return f.fh!==4;if(p===2)return f.mo===1;return f.ey===1||f.ey===2||f.ck===1}
+function sig(f,p){var F=FEAT[p];return p+':'+f.m+','+f.b+','+(accUsed(f,p)?f.a:'-')+','+f[F[0]]+','+f[F[1]]}
+var faceCache={};
+function faceInner(f){
+  var key=[f.m,f.b,f.a,f.fh,f.br,f.ey,f.ck,f.ns,f.mo].join(',');if(faceCache[key])return faceCache[key];
+  var M=MAINS[f.m],B=BASES[f.b],A=ACCS[f.a];
+  var half=BR[f.br](M,A,B)+EY[f.ey](M,A,B)+CK[f.ck](M,A,B);
+  var s='<circle r="48" fill="'+B+'"/>'+FH[f.fh](M,A,B)+half+'<g transform="scale(-1,1)">'+half+'</g>'+NO[f.ns](M,A,B)+MO[f.mo](M,A,B)+'<circle r="47" fill="none" stroke="'+M+'" stroke-width="3"/>';
+  faceCache[key]=s;return s;
+}
+var WEDGE='<path class="wo" d="M0 0L-33.9-33.9A48 48 0 0 1 33.9-33.9Z" transform="rotate(';
+var WC=[[0,-24],[24,0],[0,24],[-24,0]];
+function zoomVB(p){return (WC[p][0]-37)+' '+(WC[p][1]-37)+' 74 74'}
+function pieceZoom(f,p){return '<g clip-path="url(#lpw'+p+')">'+faceInner(f)+'</g>'+WEDGE+(p*90)+')"/>'}
+function pieceSVG(f,p){return '<circle r="48" class="ghost"/><g clip-path="url(#lpw'+p+')">'+faceInner(f)+'</g>'+WEDGE+(p*90)+')"/>'}
+function fullFace(f){return faceInner(f)}
+function clone(f){var g={},k;for(k in f)if(f.hasOwnProperty(k))g[k]=f[k];return g}
+function randFace(r,mainIdx){
+  for(var i=0;i<50;i++){var f={m:mainIdx,b:ri(r,RANGE.b),a:ri(r,RANGE.a),fh:ri(r,RANGE.fh),br:ri(r,RANGE.br),ey:ri(r,RANGE.ey),ck:ri(r,RANGE.ck),ns:ri(r,RANGE.ns),mo:ri(r,RANGE.mo)};if(!badCombo(f))return f}
+  return {m:mainIdx,b:0,a:0,fh:0,br:0,ey:0,ck:0,ns:0,mo:0};
+}
+function mutate(r,f,p,sim){
+  var g=clone(f),F=FEAT[p],key;
+  if(r()<sim)key=F[ri(r,2)];
+  else{var opts=['m','b',F[0],F[1]];if(accUsed(f,p))opts.push('a');key=opts[ri(r,opts.length)]}
+  g[key]=(g[key]+1+ri(r,RANGE[key]-1))%RANGE[key];
+  return badCombo(g)?null:g;
+}
+var COMBOS=[];(function(){for(var c=0;c<1024;c++){var ro=[],nz=0;for(var i=0;i<5;i++){var k=(c>>(2*i))&3;ro.push(k);if(k)nz++}if(nz>=3)COMBOS.push(ro)}})();
+// 深搜：逐轮挑转法，要求每轮进中盘的 4 片都是之前没进过的
+function findRounds(r,T){
+  var visits=0;
+  function rec(t,occ,used,rs){
+    if(t===T)return rs;
+    var order=shuffle(r,COMBOS.slice());
+    for(var n=0;n<order.length;n++){
+      if(++visits>20000)return null;
+      var o=occ.slice(),i,ok=true,inC=0;for(i=0;i<5;i++)applyRot(o,i,order[n][i]);
+      for(i=0;i<4;i++){if(used[o[i]]||o[i]===o[(i+1)%4])ok=false;if(o[i]<4)inC++}
+      if(!ok||(t===0&&inC>2))continue;
+      var u2=used.slice();for(i=0;i<4;i++)u2[o[i]]=1;
+      var res=rec(t+1,o,u2,rs.concat([order[n]]));if(res)return res;
+    }
+    return null;
+  }
+  var occ=[],used=[];for(var s=0;s<NS_;s++){occ.push(s);used.push(0)}
+  return rec(0,occ,used,[]);
+}
+function generate(tier,seed){
+  var C=TIERS[tier],r=rng(seed*7+tier),T=C.T;
+  for(var att=0;att<20;att++){
+    var rounds=findRounds(r,T),t,i,p;
+    if(!rounds)continue;
+    var src=sources(rounds);
+    var mains=shuffle(r,[0,1,2,3,4,5]).slice(0,T),faces=[];
+    for(t=0;t<T;t++)faces.push(randFace(r,mains[t]));
+    var wall=[],sigs={};
+    for(t=0;t<T;t++)for(p=0;p<4;p++){wall.push({face:faces[t],p:p,f:t});sigs[sig(faces[t],p)]=1}
+    var nd=0,guard=0;
+    while(nd<C.dis&&guard<400){guard++;
+      var base=wall[ri(r,T*4)],g=mutate(r,base.face,base.p,C.sim);
+      if(!g)continue;var sg=sig(g,base.p);if(sigs[sg])continue;
+      sigs[sg]=1;wall.push({face:g,p:base.p,f:-1});nd++;
+    }
+    if(nd<C.dis)continue;
+    shuffle(r,wall);
+    var ans=[];for(i=0;i<NS_;i++)ans.push(-1);
+    for(i=0;i<wall.length;i++)if(wall[i].f>=0)ans[src[wall[i].f][wall[i].p]]=i;
+    return {tier:tier,seed:seed,T:T,rounds:rounds,src:src,faces:faces,wall:wall,ans:ans};
+  }
+  return null;
+}
+function roundOk(P,place,t){for(var p=0;p<4;p++){var w=place[P.src[t][p]];if(w<0||P.wall[w].f!==t||P.wall[w].p!==p)return false}return true}
+function correct(P,place){for(var t=0;t<P.T;t++)if(!roundOk(P,place,t))return false;return true}
+
+var $=function(id){return document.getElementById(id)};
+var KEY='lianpu-v1',P=null,S=null,sel=-1,hintSlot=-1,hintT=-1,anim=null;
+var R=70,TR=31;
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'K'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('k-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function two(n){return (n<10?'0':'')+n}
+function rotText(ro){var a=[];for(var i=0;i<5;i++)a.push(DN[i]+' '+(ro[i]*90)+'°');return a.slice(0,2).join('　')+'<br>'+a.slice(2,4).join('　')+'<br>'+a[4]}
+function svgWrap(vb,inner){return '<svg viewBox="'+vb+'" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>'}
+function composite(place,t){
+  var s='<circle r="48" class="ghost"/>';
+  for(var p=0;p<4;p++){var w=place[P.src[t][p]];if(w>=0)s+='<g clip-path="url(#lpw'+P.wall[w].p+')">'+faceInner(P.wall[w].face)+'</g>'}
+  return svgWrap('-52 -52 104 104',s);
+}
+function buildTargets(){
+  var h='';
+  for(var t=0;t<P.T;t++)h+='<div class="tg" id="k-tg'+t+'"><b>第 '+(t+1)+' 轮后 · 脸谱 '+(t+1)+'</b><div class="fc">'+svgWrap('-52 -52 104 104',fullFace(P.faces[t]))+'<span class="res" id="k-res'+t+'"></span></div><div class="rot">'+rotText(P.rounds[t])+'</div></div>';
+  $('k-tgs').innerHTML=h;
+}
+function tokPos(s){return [SLOTPOS[s][0]*R,SLOTPOS[s][1]*R]}
+function discSVG(i,ang){
+  var c=DC[i],cx=c[0]*R,cy=c[1]*R,rad=R+TR+8;
+  return '<g class="d'+i+'"><circle class="dk" cx="'+cx+'" cy="'+cy+'" r="'+rad+'"/><path class="lp-notch" id="k-n'+i+'" d="M'+cx+' '+(cy-rad+3)+'l-7 12h14z" transform="rotate('+ang+' '+cx+' '+cy+')"/><text class="lp-lbl" x="'+cx+'" y="'+cy+'">'+DN[i]+'</text></g>';
+}
+function renderBoard(){
+  var s='',i,sl;
+  for(i=0;i<4;i++)s+=discSVG(i,0);
+  s+=discSVG(4,0);
+  for(sl=0;sl<NS_;sl++){var q=tokPos(sl);s+='<circle class="lp-slot'+(sl<4?' c':'')+(sl===hintSlot?' hint':'')+'" cx="'+q[0]+'" cy="'+q[1]+'" r="'+(TR+3)+'"/>'}
+  for(sl=0;sl<NS_;sl++){var w=S.place[sl];if(w<0)continue;var q2=tokPos(sl);
+    s+='<g id="k-tok'+w+'" transform="translate('+q2[0]+','+q2[1]+')"><g transform="scale('+(TR/36)+') translate('+(-WC[P.wall[w].p][0])+','+(-WC[P.wall[w].p][1])+')">'+pieceZoom(P.wall[w].face,P.wall[w].p)+'</g></g>'}
+  for(sl=0;sl<NS_;sl++){var q3=tokPos(sl);s+='<circle class="lp-hit" data-s="'+sl+'" cx="'+q3[0]+'" cy="'+q3[1]+'" r="'+(TR+4)+'"><title>'+slotName(sl)+'</title></circle>'}
+  var E=3*R+TR+12;
+  $('k-board').innerHTML=svgWrap((-E)+' '+(-E)+' '+(2*E)+' '+(2*E),s);
+}
+function slotName(sl){var a=[];for(var i=0;i<5;i++){var d=DISCS[i].indexOf(sl);if(d>=0)a.push(DN[i]+'盘'+['上','右','下','左'][d]+'格')}return a.join(' = ')}
+function buildWall(){
+  var h='';
+  for(var i=0;i<P.wall.length;i++)h+='<button type="button" class="pc" data-w="'+i+'" aria-label="碎片 '+two(i+1)+'"><span>'+two(i+1)+'</span>'+svgWrap(zoomVB(P.wall[i].p),pieceZoom(P.wall[i].face,P.wall[i].p))+'</button>';
+  $('k-wall').innerHTML=h;
+}
+function renderWall(){
+  var used={},i,bs=$('k-wall').childNodes;
+  for(i=0;i<NS_;i++)if(S.place[i]>=0)used[S.place[i]]=1;
+  for(i=0;i<bs.length;i++)bs[i].className='pc'+(used[i]?' used':'')+(i===sel?' on':'');
+}
+function need(){return P.T*4}
+function render(){
+  renderBoard();renderWall();
+  var n=0;for(var i=0;i<NS_;i++)if(S.place[i]>=0)n++;
+  $('k-put').textContent=n+'/'+need();
+  $('k-time').textContent=fmt(S.t);
+}
+function clearRes(){for(var t=0;t<P.T;t++){$('k-tg'+t).className='tg'+(t===hintT?' hl':'');$('k-res'+t).innerHTML=''}}
+function afterChange(){
+  hintSlot=-1;hintT=-1;clearRes();render();
+  if(correct(P,S.place)){if(!S.done){S.done=true;msg('完成！每一轮中盘都拼对了，用时 '+fmt(S.t)+(S.helped?'（看过答案）':'')+'。点「演示转动」看看效果。','win')}}
+  else if(S.done){S.done=false;msg('')}
+  save();
+}
+function load(tier,seed,state){
+  stopDemo();
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;var ok=state&&state.place&&state.place.length===NS_;
+  if(ok){var seen={};for(var i=0;i<NS_;i++){var v=state.place[i];if(typeof v!=='number'||v<-1||v>=P.wall.length||v!==Math.floor(v)||(v>=0&&seen[v])){ok=false;break}if(v>=0)seen[v]=1}}
+  S=ok?state:{tier:tier,seed:seed,place:[],t:0,done:false,helped:false,hist:[]};
+  if(!ok)for(var j=0;j<NS_;j++)S.place.push(-1);
+  S.tier=tier;S.seed=seed;S.hist=[];sel=-1;hintSlot=-1;hintT=-1;
+  buildTargets();buildWall();render();
+  $('k-code').textContent=codeOf();$('k-lvl').value=String(tier);
+  if(S.done&&correct(P,S.place))msg('这道题已经完成了，用时 '+fmt(S.t)+'。点「新题」换一道。','win');else{S.done=false;msg('')}
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+function pushHist(){S.hist.push(S.place.slice());if(S.hist.length>200)S.hist.shift()}
+function tapSlot(sl){
+  if(anim){msg('演示中，等它播完或再点一次「演示转动」停止。');return}
+  if(sel>=0){pushHist();for(var i=0;i<NS_;i++)if(S.place[i]===sel)S.place[i]=-1;S.place[sl]=sel;sel=-1;msg('');afterChange();return}
+  if(S.place[sl]>=0){pushHist();S.place[sl]=-1;msg('已取回到碎片墙。');afterChange();return}
+  msg('先在碎片墙里点一片碎片，再点这个槽（'+slotName(sl)+'）。');
+}
+function tapWall(w){
+  if(anim)return;
+  for(var i=0;i<NS_;i++)if(S.place[i]===w){msg('这片已经放在盘上了，点盘上那格可以取回。');return}
+  sel=sel===w?-1:w;renderWall();
+  if(sel>=0)msg('已选碎片 '+two(w+1)+'，现在点盘上的槽。');else msg('');
+}
+/* 演示动画 */
+var raf=window.requestAnimationFrame?function(f){return window.requestAnimationFrame(f)}:function(f){return setTimeout(f,16)};
+function stopDemo(){if(!anim)return;anim.stop=true;if(anim.timer)clearTimeout(anim.timer);anim=null;$('k-demo').textContent='演示转动';if(P)render()}
+function demo(){
+  if(anim){stopDemo();msg('已停止演示。');return}
+  sel=-1;hintSlot=-1;hintT=-1;render();clearRes();
+  var steps=[],t,i;
+  for(t=0;t<P.T;t++){for(i=0;i<5;i++)if(P.rounds[t][i])steps.push({t:t,i:i,k:P.rounds[t][i]});steps.push({t:t,ev:1})}
+  var A={stop:false,occ:S.place.slice(),ang:[0,0,0,0,0],timer:0,okAll:true};anim=A;
+  $('k-demo').textContent='停止演示';msg('第 1 轮转动中……');
+  var fast=location.search.indexOf('selftest')>=0;
+  function next(n){
+    if(A.stop)return;
+    if(n>=steps.length){finish();return}
+    var st=steps[n];
+    if(st.ev){
+      var ok,cen=[A.occ[0],A.occ[1],A.occ[2],A.occ[3]];
+      ok=true;for(var p=0;p<4;p++){var w=cen[p];if(w<0||P.wall[w].f!==st.t||P.wall[w].p!==p)ok=false}
+      if(!ok)A.okAll=false;
+      var s='<circle r="48" class="ghost"/>';for(p=0;p<4;p++)if(cen[p]>=0)s+='<g clip-path="url(#lpw'+P.wall[cen[p]].p+')">'+faceInner(P.wall[cen[p]].face)+'</g>';
+      $('k-res'+st.t).innerHTML='→'+svgWrap('-52 -52 104 104',s);
+      $('k-tg'+st.t).className='tg '+(ok?'ok':'bad');
+      msg('第 '+(st.t+1)+' 轮后：'+(ok?'拼对了 ✓':'没拼对 ✗')+(st.t+1<P.T?'，继续第 '+(st.t+2)+' 轮……':''),ok?'':'warn');
+      A.timer=setTimeout(function(){next(n+1)},fast?0:900);return;
+    }
+    var ds=DISCS[st.i],toks=[],d;
+    for(d=0;d<4;d++){var w2=A.occ[ds[d]];if(w2>=0)toks.push({el:$('k-tok'+w2),d:d})}
+    var c=DC[st.i],dur=fast?1:260*st.k+120,t0=Date.now(),a0=A.ang[st.i];
+    function frame(){
+      if(A.stop)return;
+      var e=Math.min(1,(Date.now()-t0)/dur);e=e<.5?2*e*e:1-2*(1-e)*(1-e);
+      for(var j=0;j<toks.length;j++){var a=(toks[j].d+st.k*e)*Math.PI/2,x=(c[0]+Math.sin(a))*R,y=(c[1]-Math.cos(a))*R;if(toks[j].el)toks[j].el.setAttribute('transform','translate('+x.toFixed(1)+','+y.toFixed(1)+')')}
+      var nt=$('k-n'+st.i);if(nt)nt.setAttribute('transform','rotate('+(a0+st.k*90*e)+' '+c[0]*R+' '+c[1]*R+')');
+      if(e<1){if(fast)setTimeout(frame,5);else raf(frame);return}
+      A.ang[st.i]=a0+st.k*90;applyRot(A.occ,st.i,st.k);
+      A.timer=setTimeout(function(){next(n+1)},fast?0:120);
+    }
+    if(fast)setTimeout(frame,0);else raf(frame);
+  }
+  function finish(){
+    var okAll=A.okAll;anim=null;$('k-demo').textContent='演示转动';
+    if(okAll){if(!S.done){S.done=true;save()}msg('完成！'+P.T+' 轮全部拼对，用时 '+fmt(S.t)+(S.helped?'（看过答案）':'')+'。','win')}
+    else msg('演示结束：有的轮没拼对（红色）。盘面已复位，改改再试。','warn');
+    A.timer=setTimeout(function(){if(anim)return;render()},fast?0:700);
+  }
+  next(0);
+}
+$('k-board').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!(t.getAttribute&&t.getAttribute('data-s')))t=t.parentNode;if(t&&t!==this)tapSlot(+t.getAttribute('data-s'))});
+$('k-wall').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!(t.getAttribute&&t.getAttribute('data-w')))t=t.parentNode;if(t&&t!==this)tapWall(+t.getAttribute('data-w'))});
+$('k-new').addEventListener('click',function(){load(+$('k-lvl').value,newSeed())});
+$('k-lvl').addEventListener('change',function(){load(+$('k-lvl').value,newSeed())});
+$('k-demo').addEventListener('click',demo);
+$('k-check').addEventListener('click',function(){
+  stopDemo();var good=0,bad=[],t;
+  for(t=0;t<P.T;t++){var ok=roundOk(P,S.place,t);$('k-tg'+t).className='tg '+(ok?'ok':'bad');$('k-res'+t).innerHTML='→'+composite(S.place,t);if(ok)good++;else bad.push(t+1)}
+  if(good===P.T){afterChange();msg('完成！每一轮中盘都拼对了。','win')}
+  else msg('第 '+bad.join('、')+' 轮还没拼对（右边小图是该轮转完中盘的样子）。','warn');
+});
+$('k-hint').addEventListener('click',function(){
+  stopDemo();
+  for(var t=0;t<P.T;t++)for(var p=0;p<4;p++){var sl=P.src[t][p],w=S.place[sl];
+    if(w<0||P.wall[w].f!==t||P.wall[w].p!==p){hintSlot=sl;hintT=t;clearRes();renderBoard();
+      msg('闪烁的槽（'+slotName(sl)+'）应该放：脸谱 '+(t+1)+' 的'+PN[p]+'。'+(w>=0?'现在那里放的不对。':''));return}}
+  msg('每个需要的槽都放对了！','win');
+});
+$('k-undo').addEventListener('click',function(){stopDemo();if(!S.hist.length){msg('没有可以撤销的操作。');return}S.place=S.hist.pop();sel=-1;msg('');afterChange()});
+$('k-reset').addEventListener('click',function(){stopDemo();pushHist();for(var i=0;i<NS_;i++)S.place[i]=-1;sel=-1;S.done=false;msg('已清空盘面（计时继续）。');afterChange()});
+$('k-ans').addEventListener('click',function(){stopDemo();pushHist();S.place=P.ans.slice();S.helped=true;sel=-1;msg('');afterChange()});
+$('k-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/^#/,'').replace(/\s+/g,'').toUpperCase().match(/^K([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=parseCode($('code-in').value),out=$('code-msg');
+  if(!m){out.textContent='题号格式不对，应类似 K2-48213。';return}
+  if(load(m[0],m[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('k-time').textContent=fmt(S.t);
+  if(S.t%5===0)save();
+}
+function selftest(){
+  var out=[],t0=Date.now(),fails=0,tot=0,maxMs=0;
+  for(var tier=1;tier<=3;tier++)for(var s=1;s<=60;s++){
+    var a=Date.now(),p=generate(tier,s*977%99999+1),ms=Date.now()-a;if(ms>maxMs)maxMs=ms;tot++;
+    if(!p){fails++;out.push('生成失败 '+tier+'-'+s);continue}
+    P=p;var ok=correct(p,p.ans),i,sg={},cnt=0;
+    for(i=0;i<p.wall.length;i++){var k=sig(p.wall[i].face,p.wall[i].p);if(sg[k])ok=false;sg[k]=1}
+    for(i=0;i<NS_;i++)if(p.ans[i]>=0)cnt++;if(cnt!==p.T*4)ok=false;
+    var sw=p.ans.slice(),x=-1,y=-1;for(i=0;i<NS_;i++)if(sw[i]>=0){if(x<0)x=i;else{y=i;break}}var tmp=sw[x];sw[x]=sw[y];sw[y]=tmp;if(correct(p,sw))ok=false;
+    if(!ok){fails++;out.push('校验失败 '+tier+'-'+s)}
+  }
+  out.push('共 '+tot+' 题，失败 '+fails+'，单题最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
+  var el=$('selftest');el.style.display='block';el.textContent=out.join('\n');
+  load(2,4242);$('k-ans').click();
+  out.push('UI 胜利判定 '+(S.done&&$('k-msg').className.indexOf('win')>=0?'OK':'FAIL'));
+  demo();
+  var el=$('selftest');el.style.display='block';el.textContent=out.join('\n');
+  setTimeout(function(){el.textContent+='\n演示结束消息：'+$('k-msg').textContent;try{localStorage.removeItem(KEY)}catch(e){}},1500);
+}
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1&&Object.prototype.toString.call(saved.place)==='[object Array]';
+var hc=parseCode(location.hash);
+if(location.search.indexOf('selftest')>=0)selftest();
+else if(hc&&!(okSaved&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(okSaved){saved.t=+saved.t||0;saved.done=!!saved.done;saved.helped=!!saved.helped;load(saved.tier,saved.seed,saved)}
+else load(2,newSeed());
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

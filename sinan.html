@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="司南明途">
+<title>司南明途 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的司南明途谜题：看司南勺柄依次指出的方向，找出对应的地图，并还原实际行走路线。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+:root{--wl:#2e9b57;--wl2:#24804a;--fl:#eef1fb;--sp:#1d6b6b;--cmp1:#bfe3d9;--cmp2:#8fcfc0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--wl:#2f8a55;--wl2:#246b42;--fl:#1c2550;--sp:#9ff0e0;--cmp1:#1f4a4a;--cmp2:#2b6363}}
+:root[data-theme=dark]{--wl:#2f8a55;--wl2:#246b42;--fl:#1c2550;--sp:#9ff0e0;--cmp1:#1f4a4a;--cmp2:#2b6363}
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:16px;width:100%;max-width:640px;align-items:flex-start;justify-content:center}
+.cbox{width:240px;max-width:100%;display:grid;gap:8px;justify-items:center}
+.cmp{width:100%;max-width:240px;height:auto;display:block}
+.cmp .cb{fill:var(--cmp1)}
+.cmp .ci{fill:none;stroke:var(--cmp2);stroke-width:3}
+.cmp .cp{fill:var(--cmp2)}
+.cmp .cl{fill:var(--sp);font-size:14px;font-weight:700}
+.cmp .ln{stroke:var(--cmp2);stroke-width:2}
+.cmp .spn{fill:var(--sp)}
+.dnl{margin:0;min-height:1.5em;font-weight:900;color:var(--acc);font-size:16px}
+.dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--cell);border:1px solid var(--line)}
+.dots i.on{background:var(--acc);border-color:var(--acc)}
+.dots i.past{background:var(--mut);border-color:var(--mut)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ctl .btn,.ctl select{min-height:40px;padding:0 10px;font-size:15px}
+.seqtxt{font-size:14px;color:var(--ink);background:var(--cell);border-radius:8px;padding:6px 10px;text-align:center;line-height:1.5;max-width:240px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 300px;justify-content:center}
+.th{flex:1 1 90px;max-width:130px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:6px;cursor:pointer;display:grid;gap:4px;justify-items:center;font-weight:700;font-size:15px;min-height:44px}
+.th svg{width:100%;height:auto;display:block}
+.th.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.th .tw{fill:var(--wl)}.th .tf{fill:var(--fl)}
+.bwrap{position:relative;width:100%;max-width:520px}
+.bwrap::before{content:"";display:block;padding-top:100%}
+.board{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);gap:2px;padding:4px;background:var(--line);border-radius:10px}
+.board div{background:var(--fl);border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:900;font-size:13px;font-size:min(18px,calc(100cqw / var(--n) * .42));position:relative;transition:background .15s}
+.bwrap{container-type:inline-size}
+.board div.w{background:var(--wl);cursor:default;box-shadow:inset 0 -3px 0 var(--wl2)}
+.board div.st{background:var(--sel)}
+.board div.hs{background:var(--ok);outline:2px dashed var(--green);outline-offset:-3px}
+.board div.bad{background:var(--bad);animation:shake .35s}
+.board div.nx{outline:2px dashed var(--acc);outline-offset:-3px}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.route{position:absolute;top:4px;left:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none}
+.route .rl{stroke:var(--acc);stroke-width:.13;stroke-linecap:round;fill:none}
+.route .ra{fill:var(--acc)}
+.route .rs{fill:var(--acc)}
+.route text{fill:#fff;font-size:.42px;font-weight:900;text-anchor:middle;dominant-baseline:central}
+.pick{font-size:14px;color:var(--mut);margin:0;text-align:center}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*,.legend>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>司南明途</h1>
+  <p>司南的勺柄会依次指出一串方向。每个方向都表示"朝这边一直走到撞墙为止"。找出是哪张地图，再把整条路线走出来。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-sinan">
+    <div class="stage">
+      <div class="top">
+        <div class="cbox">
+          <svg class="cmp" viewBox="-110 -110 220 220" aria-label="司南罗盘" role="img">
+            <rect class="cb" x="-106" y="-106" width="212" height="212" rx="16"/>
+            <line class="ln" x1="-70" y1="-70" x2="-42" y2="-42"/><line class="ln" x1="70" y1="-70" x2="42" y2="-42"/>
+            <line class="ln" x1="-70" y1="70" x2="-42" y2="42"/><line class="ln" x1="70" y1="70" x2="42" y2="42"/>
+            <rect class="ci" x="-70" y="-70" width="140" height="140" rx="4"/>
+            <rect class="ci" x="-56" y="-56" width="112" height="112" rx="3"/>
+            <circle class="cp" r="42"/>
+            <circle r="36" fill="none" class="ci"/>
+            <g id="q-lbl"></g>
+            <g id="q-spoon" transform="rotate(0)">
+              <path class="spn" d="M-5.5 -4 Q-4 -40 0 -70 Q4 -40 5.5 -4 Z"/>
+              <ellipse class="spn" cx="0" cy="9" rx="17" ry="21"/>
+              <ellipse cx="-5" cy="3" rx="5" ry="8" fill="#fff" opacity=".35"/>
+            </g>
+          </svg>
+          <p class="dnl" id="q-dn"></p>
+          <div class="dots" id="q-dots" aria-label="播放进度"></div>
+          <div class="ctl">
+            <button class="btn pri" id="q-play" type="button">▶ 播放</button>
+            <button class="btn" id="q-prev" type="button" aria-label="上一个方向">◀</button>
+            <button class="btn" id="q-next" type="button" aria-label="下一个方向">▶|</button>
+            <select id="q-speed" aria-label="播放速度"><option value="1700">慢速</option><option value="1100" selected>中速</option><option value="650">快速</option></select>
+          </div>
+          <div class="ctl"><button class="btn" id="q-txt" type="button">展开文字</button></div>
+          <div class="seqtxt" id="q-seq" hidden></div>
+        </div>
+        <div style="flex:1 1 300px;display:grid;gap:8px">
+          <p class="ttl">候选地图 <small>点一张放大到下面去走</small></p>
+          <div class="thumbs" id="q-thumbs"></div>
+        </div>
+      </div>
+      <p class="ttl" id="q-bt">地图 A <small>先点起点，再依次点每一段的停止点</small></p>
+      <div class="bwrap"><div class="board" id="q-board" aria-label="地图"></div><svg class="route" id="q-route" aria-hidden="true"></svg></div>
+      <p class="pick" id="q-pick"></p>
+    </div>
+    <aside class="side">
+      <h2>司南明途</h2>
+      <ol class="rules">
+        <li>有 3 张候选地图，绿色格是墙。司南的<b>勺柄</b>会按顺序指出一串方向（八个方位，含东北、西南这类斜向）。地图上方是北。</li>
+        <li>每个方向表示：朝这个方向<b>一直走，直到前面是墙或地图边</b>才停下，再按下一个方向走。每个方向至少要走动 1 格。</li>
+        <li>斜着走时，前方斜格是墙就停；另外，如果斜格<b>两侧</b>的两个直角格都是墙，也算被挡住（不能从墙角缝里钻过去）。</li>
+        <li>起点不告诉你。3 张地图里只有一张能把整串方向走完。找到它，点出<b>起点</b>，再依次点出每一段的<b>停止点</b>，就过关。</li>
+        <li>起点可能不止一格（同一条线上往前挪几格也能走通），点其中任意一格都算对；之后的停止点是唯一的。</li>
+      </ol>
+      <p class="hint">点错的格子会闪红并且不算数。「撤销」退回上一个点。不用提示过关可得分：难度 1/2/3 分别记 1/3/5 分。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：先排除第一步就走不了的情况</h3>
+<p>"一直走到墙"意味着每一段的<b>停止点一定紧贴墙或地图边</b>（就在那个方向上）。所以第 2 个方向开始，你只需要看那些"在上一个方向上紧贴墙"的格子。</p>
+<h3>第 2 步：倒着推往往更快</h3>
+<p>最后一个方向要求终点紧贴墙；倒数第二段的停止点，必须是"沿最后一个方向能走动、并且在倒数第二个方向上贴墙"的格子。越往后约束越多，候选越少，所以<b>从最后几步倒推</b>常常一下就锁定位置。</p>
+<h3>第 3 步：留意斜向</h3>
+<ul><li>斜走会一直走到斜前方被挡住为止，常常能穿过一大片空地，停在角落附近。</li>
+<li>墙角缝不能钻：两侧直角格都是墙时斜走也会被挡。</li></ul>
+<h3>第 4 步：对比三张图</h3>
+<p>三张图墙的位置不同。拿一个"特别"的转折（比如连续两次斜向）去每张图上找能停下的位置，找不到的图直接排除。</p>
+<h3>小例子（5×5，■ 是墙）</h3>
+<p class="eg">  0 1 2 3 4
+0 . . . ■ .
+1 . ■ . . .
+2 . . . . .
+3 ■ . . . .
+4 . . . ■ .
+方向：东 → 南 → 西</p>
+<ol><li>最后一步"西"：终点左边必须是墙或地图边。</li>
+<li>倒数第二步"南"：停止点<b>下面</b>是墙或边，而且从它往西能走动。候选只有 (0,1)、(3,3)、(4,1)、(4,2)。</li>
+<li>第一步"东"：停止点<b>右边</b>是墙或边，并且从它往南正好停在上面某个候选。(0,2) 右边是墙 ■(0,3)，往南一路走到 (4,2) ✓；第 4 列往南都会停在 (4,4)，而 (4,4) 往西一步就撞墙，排除。</li>
+<li>路线：起点 (0,0) 或 (0,1) → 东停 (0,2) → 南停 (4,2) → 西停 (4,0)。倒着推，三步就锁定了。</li></ol>
+<h3>小技巧</h3>
+<ul><li>司南可以单步看（◀ / ▶|），也可以调慢速度；难度 3 不提供文字列表，只能看勺柄。</li>
+<li>点「提示」第一次告诉你是哪张图，第二次标出起点，之后每次给出下一个停止点（用了提示这题就不计分）。</li></ul>
+</details>
+      <div class="row">
+        <select id="q-lvl" aria-label="题目"><option value="1">难度 1：7×7，4–5 个方向</option><option value="2">难度 2：9×9，6–7 个方向</option><option value="3">难度 3：11×11，8–10 个方向</option></select>
+        <button class="btn pri" id="q-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="q-undo">撤销</button>
+        <button class="btn" id="q-reset">重来</button>
+        <button class="btn" id="q-hint">提示</button>
+        <button class="btn" id="q-ans">看答案</button>
+        <button class="btn" id="q-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="q-time">0:00</b></span><span>进度 <b id="q-prog">0/0</b></span><span>点错 <b id="q-err">0</b></span><span>累计得分 <b id="q-score">0</b></span><span>题号 <b id="q-code"></b></span></p>
+      <p id="q-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 Q2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" hidden></pre>
+</main>
+
+<footer class="band">
+  <p>随机题由程序验证过：3 张地图里只有一张、只有一条停止点路线能把整串方向走完，所以答案唯一（起点可能是一条线上的几格，任选其一都算对）。</p>
+  <p>题目取材自《最强大脑》"司南明途"项目。节目中的完整计分与路线规则未公开，"一直走到撞墙为止"的行走方式和分值为练习改编版。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var DIRS=[['北',-1,0],['东北',-1,1],['东',0,1],['东南',1,1],['南',1,0],['西南',1,-1],['西',0,-1],['西北',-1,-1]];
+var TIERS={1:{R:7,lo:4,hi:5,d:.24,pt:1},2:{R:9,lo:6,hi:7,d:.25,pt:3},3:{R:11,lo:8,hi:10,d:.26,pt:5}};
+var NAMES=['A','B','C'];
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function makeMap(r,R,dens){
+  var w=[],i,cnt=0,target=Math.round(dens*R*R),guard=0;
+  for(i=0;i<R*R;i++)w.push(0);
+  while(cnt<target&&guard++<600){
+    var len=1+ri(r,3),hz=r()<.5,y=ri(r,R),x=ri(r,R);
+    for(var k=0;k<len;k++){var yy=y+(hz?0:k),xx=x+(hz?k:0);if(yy>=R||xx>=R)break;if(!w[yy*R+xx]){w[yy*R+xx]=1;cnt++}}
+  }
+  return w;
+}
+// 朝方向 d 一直走到被挡住；走不动返回 -1
+function slide(w,R,p,d){
+  var r=Math.floor(p/R),c=p%R,dr=DIRS[d][1],dc=DIRS[d][2],n=0;
+  for(;;){
+    var nr=r+dr,nc=c+dc;
+    if(nr<0||nc<0||nr>=R||nc>=R||w[nr*R+nc])break;
+    if(dr&&dc&&w[r*R+nc]&&w[nr*R+c])break;
+    r=nr;c=nc;n++;
+  }
+  return n?r*R+c:-1;
+}
+function run(w,R,s,seq){
+  if(w[s])return null;
+  var pts=[s],p=s;
+  for(var i=0;i<seq.length;i++){p=slide(w,R,p,seq[i]);if(p<0)return null;pts.push(p)}
+  return pts;
+}
+function survive(w,R,seq){ // 任一起点最多能走完几个方向
+  var best=0;
+  for(var s=0;s<R*R;s++){if(w[s])continue;var p=s,i;for(i=0;i<seq.length;i++){p=slide(w,R,p,seq[i]);if(p<0)break}if(i>best)best=i}
+  return best;
+}
+function analyze(P){
+  var starts=[],keys={},nk=0,m,s,stops=null;
+  for(m=0;m<3;m++)for(s=0;s<P.R*P.R;s++){
+    var pts=run(P.maps[m],P.R,s,P.seq);
+    if(pts){starts.push([m,s]);var k=m+':'+pts.slice(1).join(',');if(!keys[k]){keys[k]=1;nk++;stops=pts.slice(1)}}
+  }
+  return {starts:starts,routes:nk,stops:stops};
+}
+function generate(tier,seed){
+  var T=TIERS[tier],r=rng(seed*13+tier),R=T.R,maps=null;
+  for(var att=0;att<5000;att++){
+    if(att%30===0)maps=[makeMap(r,R,T.d),makeMap(r,R,T.d),makeMap(r,R,T.d)];
+    var a=ri(r,3),w=maps[a],L=T.lo+ri(r,T.hi-T.lo+1),s,i,d;
+    do{s=ri(r,R*R)}while(w[s]);
+    var seq=[],p=s,prev=-1,ok=true,diag=0;
+    for(i=0;i<L;i++){
+      var cand=[];
+      for(d=0;d<8;d++){if(d===prev||(prev>=0&&d===(prev+4)%8))continue;var e=slide(w,R,p,d);if(e>=0)cand.push([d,e])}
+      if(!cand.length){ok=false;break}
+      var pick=cand[ri(r,cand.length)];seq.push(pick[0]);p=pick[1];prev=pick[0];if(pick[0]%2)diag++;
+    }
+    if(!ok||diag<1||(tier>1&&diag<2))continue;
+    var P={tier:tier,seed:seed,R:R,maps:maps,ans:a,seq:seq};
+    var an=analyze(P);
+    if(an.routes!==1)continue;
+    // 停止点互不重复，且不和起点重合，画出来才清楚
+    var seen={},dup=false;
+    for(i=0;i<an.starts.length;i++)seen[an.starts[i][1]]=1;
+    for(i=0;i<an.stops.length;i++){if(seen[an.stops[i]]){dup=true;break}seen[an.stops[i]]=1}
+    if(dup)continue;
+    // 干扰图至少能走一半，避免一眼排除
+    if(att<3000){var need=Math.ceil(L/2),hard=0;for(var m=0;m<3;m++)if(m!==a&&survive(maps[m],R,seq)>=need)hard++;if(hard<1)continue}
+    P.starts=[];for(i=0;i<an.starts.length;i++)P.starts.push(an.starts[i][1]);
+    P.stops=an.stops;P.attempts=att+1;
+    return P;
+  }
+  return null;
+}
+
+var $=function(id){return document.getElementById(id)};
+var KEY='sinan-v1',SKEY='sinan-score',P=null,S=null,cells=[],score=0,flashT=null;
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'Q'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('q-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+var SVGNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){var e=document.createElementNS(SVGNS,tag);for(var k in attrs)if(attrs.hasOwnProperty(k))e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+/* ---------- 司南 ---------- */
+var LPOS=[[0,-88],[66,-66],[90,0],[66,66],[0,88],[-66,66],[-90,0],[-66,-66]];
+(function(){var g=$('q-lbl');for(var i=0;i<8;i++){var t=el('text',{x:LPOS[i][0],y:LPOS[i][1],'class':'cl','text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=DIRS[i][0]}
+})();
+var ang=0,animId=null,play={i:-1,timer:null,on:false};
+function rotateTo(target){
+  var delta=((target-ang)%360+540)%360-180,from=ang,to=ang+delta,t0=null,dur=Math.min(450,(+$('q-speed').value)*0.4);
+  ang=to;
+  if(animId)cancelAnimationFrame(animId);
+  var sp=$('q-spoon');
+  if(!window.requestAnimationFrame||delta===0){sp.setAttribute('transform','rotate('+to+')');return}
+  function f(ts){if(t0===null)t0=ts;var k=Math.min(1,(ts-t0)/dur);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;sp.setAttribute('transform','rotate('+(from+(to-from)*k)+')');if(k<1)animId=requestAnimationFrame(f);else animId=null}
+  animId=requestAnimationFrame(f);
+  setTimeout(function(){if(ang===to){if(animId)cancelAnimationFrame(animId);animId=null;sp.setAttribute('transform','rotate('+to+')')}},dur+80);
+}
+function showStep(i){
+  play.i=i;
+  var ds=$('q-dots').childNodes;
+  for(var j=0;j<ds.length;j++)ds[j].className=j===i?'on':(j<i?'past':'');
+  if(i>=0){rotateTo(P.seq[i]*45);$('q-dn').textContent=P.tier<3?('第'+(i+1)+'个 '+DIRS[P.seq[i]][0]):('第'+(i+1)+'个')}
+  else{$('q-dn').textContent=''}
+}
+function stopPlay(){if(play.timer)clearTimeout(play.timer);play.timer=null;play.on=false;$('q-play').textContent='▶ 播放'}
+function startPlay(){
+  stopPlay();play.on=true;$('q-play').textContent='■ 停止';
+  var i=0;showStep(-1);rotateTo(0);
+  function nx(){if(!play.on)return;if(i>=P.seq.length){stopPlay();$('q-dn').textContent='播放完毕';return}showStep(i);i++;play.timer=setTimeout(nx,+$('q-speed').value)}
+  play.timer=setTimeout(nx,500);
+}
+$('q-play').addEventListener('click',function(){if(play.on)stopPlay();else startPlay()});
+$('q-prev').addEventListener('click',function(){stopPlay();showStep(Math.max(0,play.i-1))});
+$('q-next').addEventListener('click',function(){stopPlay();showStep(play.i<P.seq.length-1?play.i+1:0)});
+$('q-txt').addEventListener('click',function(){
+  if(P.tier===3&&!S.shown){msg('难度 3 不提供文字列表，只能看司南动画。','warn');return}
+  var box=$('q-seq');box.hidden=!box.hidden;this.textContent=box.hidden?'展开文字':'收起文字';
+});
+function seqText(){var a=[];for(var i=0;i<P.seq.length;i++)a.push(DIRS[P.seq[i]][0]);return a.join(' → ')}
+
+/* ---------- 地图 ---------- */
+function buildThumbs(){
+  var box=$('q-thumbs');box.innerHTML='';
+  for(var m=0;m<3;m++){
+    var b=document.createElement('button');b.type='button';b.className='th';b.setAttribute('data-m',m);
+    var sv=el('svg',{viewBox:'0 0 '+P.R+' '+P.R},b);
+    el('rect',{x:0,y:0,width:P.R,height:P.R,'class':'tf'},sv);
+    for(var i=0;i<P.R*P.R;i++)if(P.maps[m][i])el('rect',{x:i%P.R+.04,y:Math.floor(i/P.R)+.04,width:.92,height:.92,rx:.12,'class':'tw'},sv);
+    var sp=document.createElement('span');sp.textContent='地图 '+NAMES[m];b.appendChild(sp);
+    box.appendChild(b);
+  }
+}
+function buildBoard(){
+  var bd=$('q-board'),R=P.R;bd.style.setProperty('--n',R);bd.innerHTML='';cells=[];
+  for(var i=0;i<R*R;i++){var d=document.createElement('div');d.setAttribute('data-i',i);bd.appendChild(d);cells.push(d)}
+  $('q-route').setAttribute('viewBox','0 0 '+R+' '+R);
+}
+function build(){
+  buildThumbs();buildBoard();
+  var ds=$('q-dots');ds.innerHTML='';for(var i=0;i<P.seq.length;i++)ds.appendChild(document.createElement('i'));
+  $('q-seq').textContent=seqText();$('q-seq').hidden=true;$('q-txt').textContent='展开文字';
+  $('q-txt').disabled=false;
+  $('q-code').textContent=codeOf();$('q-lvl').value=String(P.tier);
+  stopPlay();ang=0;$('q-spoon').setAttribute('transform','rotate(0)');showStep(-1);
+}
+function render(){
+  var R=P.R,w=P.maps[S.map],i,ths=$('q-thumbs').childNodes;
+  for(i=0;i<3;i++)ths[i].className='th'+(i===S.map?' on':'');
+  $('q-bt').innerHTML='';$('q-bt').appendChild(document.createTextNode('地图 '+NAMES[S.map]+' '));
+  var sm=document.createElement('small');sm.textContent=S.pts.length?'接着点第 '+S.pts.length+' 段的停止点':'先点起点，再依次点每一段的停止点';
+  if(S.pts.length>P.seq.length)sm.textContent='路线完成';
+  $('q-bt').appendChild(sm);
+  var hs={};if(S.hint>=2&&S.map===P.ans&&!S.pts.length)for(i=0;i<P.starts.length;i++)hs[P.starts[i]]=1;
+  for(i=0;i<R*R;i++){
+    var c='';if(w[i])c='w';else if(hs[i])c='hs';
+    cells[i].className=c;cells[i].textContent='';
+  }
+  // 路线
+  var sv=$('q-route');while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var pts=S.pts;
+  function cx(p){return p%R+.5}function cy(p){return Math.floor(p/R)+.5}
+  for(i=1;i<pts.length;i++){
+    var x1=cx(pts[i-1]),y1=cy(pts[i-1]),x2=cx(pts[i]),y2=cy(pts[i]),dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy),ux=dx/L,uy=dy/L;
+    var ex=x2-ux*.32,ey=y2-uy*.32;
+    el('line',{x1:x1+ux*.2,y1:y1+uy*.2,x2:ex-ux*.12,y2:ey-uy*.12,'class':'rl'},sv);
+    var bx=ex-ux*.3,by=ey-uy*.3;
+    el('polygon',{points:ex+','+ey+' '+(bx-uy*.16)+','+(by+ux*.16)+' '+(bx+uy*.16)+','+(by-ux*.16),'class':'ra'},sv);
+  }
+  for(i=0;i<pts.length;i++){
+    el('circle',{cx:cx(pts[i]),cy:cy(pts[i]),r:.3,'class':'rs'},sv);
+    var t=el('text',{x:cx(pts[i]),y:cy(pts[i])+.02},sv);t.textContent=i===0?'起':String(i);
+  }
+  if(S.pts.length&&S.pts.length<=P.seq.length&&S.hint>=3){} // 提示的下一步在 hint 里直接加点
+  var n=Math.max(0,S.pts.length-1);
+  $('q-prog').textContent=(S.pts.length?n:0)+'/'+P.seq.length;
+  $('q-err').textContent=S.err;$('q-score').textContent=score;$('q-time').textContent=fmt(S.t);
+  if(S.shown){$('q-seq').hidden=false;$('q-txt').textContent='收起文字'}
+  $('q-pick').textContent=S.hint>=1?'提示：答案在地图 '+NAMES[P.ans]+(S.hint>=2?'，绿色虚线格都是可行的起点':'')+'。':'';
+  return S.pts.length===P.seq.length+1&&S.map===P.ans;
+}
+function afterChange(){
+  var win=render();
+  if(win&&!S.done){
+    S.done=true;var pt=TIERS[P.tier].pt,txt='完成！路线全对，用时 '+fmt(S.t)+'。';
+    if(!S.hint&&!S.shown&&!S.scored){S.scored=true;score+=pt;try{localStorage.setItem(SKEY,String(score))}catch(e){}txt+='得 '+pt+' 分。';render()}
+    else if(!S.scored)txt+='用了提示，这题不计分。';
+    msg(txt,'win');
+  }
+  save();
+}
+function flash(i){
+  var c=cells[i];c.className=(c.className?c.className+' ':'')+'bad';
+  if(flashT)clearTimeout(flashT);flashT=setTimeout(function(){flashT=null;if(c.className.indexOf('bad')>=0)render()},600);
+}
+function clickCell(i){
+  if(!P||S.done)return;
+  if(P.maps[S.map][i])return;
+  var k=S.pts.length;
+  if(k>P.seq.length)return;
+  var ok;
+  if(k===0)ok=S.map===P.ans&&P.starts.indexOf(i)>=0;
+  else ok=S.map===P.ans&&P.stops[k-1]===i;
+  if(!ok){
+    S.err++;render();flash(i);
+    msg(k===0?'从这里出发走不完整串方向（或者不是这张地图）。':'第 '+k+' 个方向「'+(P.tier<3||S.shown?DIRS[P.seq[k-1]][0]:'?')+'」走完不会停在这里。','warn');
+    save();return;
+  }
+  S.pts.push(i);msg(k===0?'起点没问题，接着点第 1 段走到哪里停下。':'');afterChange();
+}
+$('q-board').addEventListener('click',function(ev){var t=ev.target;if(t&&t.getAttribute&&t.getAttribute('data-i')!==null)clickCell(+t.getAttribute('data-i'))});
+$('q-thumbs').addEventListener('click',function(ev){
+  var t=ev.target;while(t&&t!==this&&!t.getAttribute('data-m'))t=t.parentNode;if(!t||t===this)return;
+  var m=+t.getAttribute('data-m');if(m===S.map)return;
+  if(S.done){msg('这题已经完成了。');return}
+  S.map=m;S.pts=[];msg(S.pts.length?'':'换到地图 '+NAMES[m]+'。');afterChange();
+});
+function load(tier,seed,state){
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;S=state||{tier:tier,seed:seed,map:0,pts:[],t:0,done:false,hint:0,shown:false,scored:false,err:0};S.tier=tier;S.seed=seed;
+  build();var win=render();
+  if(S.done&&win)msg('这道题已经完成了，用时 '+fmt(S.t)+'。点「新题」换一道。','win');else{S.done=false;msg('先点「▶ 播放」看司南指了哪些方向。')}
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+$('q-new').addEventListener('click',function(){load(+$('q-lvl').value,newSeed())});
+$('q-lvl').addEventListener('change',function(){load(+$('q-lvl').value,newSeed())});
+$('q-undo').addEventListener('click',function(){if(S.done){msg('已经完成了，点「新题」换一道。');return}if(!S.pts.length){msg('没有可以撤销的点。');return}S.pts.pop();msg('');afterChange()});
+$('q-reset').addEventListener('click',function(){if(S.done){msg('已经完成了，点「新题」换一道。');return}S.pts=[];msg('已清空路线（计时继续）。');afterChange()});
+$('q-hint').addEventListener('click',function(){
+  if(S.done){msg('已经完成了。');return}
+  if(S.map!==P.ans||S.hint<1){S.hint=Math.max(S.hint,1);if(S.map!==P.ans){S.map=P.ans;S.pts=[]}msg('提示：答案在地图 '+NAMES[P.ans]+'，已经帮你切换过去。');afterChange();return}
+  if(!S.pts.length&&S.hint<2){S.hint=2;msg('提示：绿色虚线格都是可行的起点，点其中一格。');afterChange();return}
+  S.hint=Math.max(S.hint,3);
+  if(!S.pts.length){S.pts.push(P.starts[0]);msg('提示：已经帮你点好起点。')}
+  else{S.pts.push(P.stops[S.pts.length-1]);msg('提示：第 '+(S.pts.length-1)+' 段停在这里。')}
+  afterChange();
+});
+$('q-ans').addEventListener('click',function(){
+  if(S.done){msg('已经完成了。');return}
+  S.shown=true;S.map=P.ans;S.pts=[P.starts[0]].concat(P.stops);
+  render();S.done=true;save();
+  msg('答案：地图 '+NAMES[P.ans]+'，方向 '+seqText()+'。（看了答案不计分）','warn');
+});
+$('q-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/\s+/g,'').toUpperCase().match(/^#?Q([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var c=parseCode($('code-in').value),out=$('code-msg');
+  if(!c){out.textContent='题号格式不对，应类似 Q2-48213。';return}
+  if(load(c[0],c[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('q-time').textContent=fmt(S.t);
+  if(S.t%5===0)save();
+}
+function selftest(){
+  var out=[],bad=0,t0=Date.now();
+  for(var tier=1;tier<=3;tier++){
+    var mx=0,sum=0,cnt=20;
+    for(var k=0;k<cnt;k++){
+      var seed=1+k*977,a=Date.now(),p=generate(tier,seed),dt=Date.now()-a;if(dt>mx)mx=dt;sum+=dt;
+      if(!p){bad++;out.push('FAIL gen '+tier+'-'+seed);continue}
+      var an=analyze(p);
+      if(an.routes!==1){bad++;out.push('FAIL uniq '+tier+'-'+seed)}
+      for(var m=0;m<3;m++)for(var s=0;s<p.R*p.R;s++){var r=run(p.maps[m],p.R,s,p.seq);if(r&&(m!==p.ans||r.slice(1).join()!==p.stops.join())){bad++;out.push('FAIL alt '+tier+'-'+seed)}}
+      // 模拟点击
+      P=p;S={tier:tier,seed:seed,map:p.ans,pts:[],t:0,done:false,hint:0,shown:true,scored:true,err:0};build();
+      clickCell(p.starts[p.starts.length-1]);for(var j=0;j<p.stops.length;j++)clickCell(p.stops[j]);
+      if(!S.done){bad++;out.push('FAIL win '+tier+'-'+seed)}
+    }
+    out.push('tier '+tier+': '+cnt+' 题, 平均 '+Math.round(sum/cnt)+'ms, 最慢 '+mx+'ms');
+  }
+  out.unshift('SELFTEST '+(bad?'BAD '+bad:'OK')+' total '+(Date.now()-t0)+'ms');
+  var pre=$('selftest');pre.hidden=false;pre.textContent=out.join('\n');document.title=out[0];
+}
+try{score=+localStorage.getItem(SKEY)||0}catch(e){score=0}
+if(/[?&]selftest/.test(location.search)){selftest();return}
+var saved=null,hc=parseCode(location.hash);
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1&&Object.prototype.toString.call(saved.pts)==='[object Array]'&&saved.map>=0&&saved.map<3;
+if(okSaved){var RR=TIERS[saved.tier].R;for(var i=0;i<saved.pts.length;i++){var v=saved.pts[i];if(typeof v!=='number'||v<0||v>=RR*RR||v!==Math.floor(v)){okSaved=false;break}}}
+if(hc&&!(okSaved&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(okSaved){saved.t=+saved.t||0;saved.done=!!saved.done;saved.err=+saved.err||0;saved.hint=+saved.hint||0;load(saved.tier,saved.seed,saved)}
+else load(1,newSeed());
+if(/[?&]demo/.test(location.search)){$('q-ans').click();showStep(2)}
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

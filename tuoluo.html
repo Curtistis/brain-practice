@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="空间陀螺">
+<title>空间陀螺 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的空间陀螺谜题：从标记点里选两点当旋转轴，想象平面图形绕轴转一圈的样子，在造型库里找出它。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 空间陀螺 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.tl-shape{width:100%;max-width:360px}
+.tl-shape svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.gl{stroke:var(--line);stroke-width:1}
+.sh{fill:var(--ld1);stroke:var(--ld1);stroke-width:1}
+.se{stroke:var(--ink);stroke-width:3;stroke-linecap:round;fill:none}
+.ax{stroke:var(--acc);stroke-width:3;stroke-dasharray:10 7;stroke-linecap:round}
+.ax.ok{stroke:var(--green);stroke-dasharray:none}
+.mk circle{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.mk text{fill:var(--ink);font-size:17px;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.mk.on circle{fill:var(--acc);stroke:var(--acc)}
+.mk.on text{fill:#fff}
+.mk.hint circle{stroke:var(--green);stroke-width:5}
+.mk .hit{fill:transparent;stroke:none;cursor:pointer}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;width:100%;max-width:640px}
+.cd{position:relative;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:4px;cursor:pointer;color:var(--ink);min-height:110px}
+.cd svg{display:block;width:100%;height:auto}
+.cd span{position:absolute;top:3px;left:7px;font-weight:800;font-size:15px}
+.cd.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.cd.ok{border-color:var(--green);background:var(--ok)}
+.cd.bad{border-color:var(--red);background:var(--bad)}
+.sb{stroke:#14286e;stroke-width:1.6;stroke-linejoin:round}
+.sc{fill:#cfe0ff;stroke:#14286e;stroke-width:1.4}
+.sl{fill:none;stroke:#14286e;stroke-width:1.1;stroke-opacity:.55}
+.sl.kk{stroke-opacity:.25}
+.sa{stroke:var(--mut);stroke-width:1;stroke-dasharray:3 3}
+.pick{font-size:15px;color:var(--mut);width:100%;max-width:640px;margin:0}
+.pick b{color:var(--ink)}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="tlg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3a5fc8"/><stop offset=".35" stop-color="#a9c4ff"/><stop offset=".6" stop-color="#6f93ea"/><stop offset="1" stop-color="#22408f"/></linearGradient>
+</defs></svg>
+<header class="band">
+  <h1>空间陀螺</h1>
+  <p>平面图形上标着几个字母点。挑两点连成转轴，让图形绕轴转一圈，会转出一个什么样的"陀螺"？从造型库里找出它，并说出转轴是哪两个点。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-tuoluo">
+    <div class="stage">
+      <p class="ttl">异形图形 <small>点两个字母选转轴（再点取消）</small></p>
+      <div class="tl-shape" id="t-shape" aria-label="平面图形"></div>
+      <p class="pick" id="t-pick"></p>
+      <p class="ttl">造型库 <small>都是转轴竖直摆放的侧视图，比例相同；点一个选中</small></p>
+      <div id="t-lib" class="lib" aria-label="造型库"></div>
+    </div>
+    <aside class="side">
+      <h2>空间陀螺</h2>
+      <ol class="rules">
+        <li>方格上有一个平面图形，边界上标着几个字母点。</li>
+        <li>从字母点里选两点连成直线当<b>转轴</b>（只能是横线、竖线；困难难度还可以是 45° 斜线）。图形绕这条轴转一整圈，扫出一个旋转体。</li>
+        <li>造型库里<b>恰好有一个</b>是某条字母连线转出来的；其余是别的轴或略微改过的图形转出来的干扰项。</li>
+        <li>选出那个造型，再选出转轴的两个端点，点「提交」。两样都对才算过关；答错会告诉你错在哪一项。</li>
+      </ol>
+      <p class="hint">旋转体只看外形：图形不贴着轴的地方，中间会是空心的，但从外面看不出来。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：先看高度</h3>
+<p>旋转体沿轴的长度，就是图形在轴方向上占的长度。竖轴看图形有几格高，横轴看有几格宽。先用高度把造型库筛掉一批。</p>
+<h3>第 2 步：每一层的半径 = 这一层离轴最远的点</h3>
+<p>沿着轴一层一层切。每一层里，图形离轴<b>最远</b>的那一点决定这一层转出来的半径。离轴近的部分、以及图形没碰到轴留下的空隙，都被外面那一圈盖住了。</p>
+<h3>第 3 步：图形跨在轴两边时，取较远的一侧</h3>
+<p>轴从图形中间穿过时，两侧会转到同一个圆上，所以只算离轴更远的那一侧，近的一侧"白转了"。</p>
+<h3>第 4 步：斜边转出圆锥面</h3>
+<p>直角边平行于轴 → 转出圆柱面；垂直于轴 → 转出平的台阶；斜边 → 转出圆锥面（侧视图是斜线）。</p>
+<h3>小例子</h3>
+<p class="eg">  A───B
+  │■■■│
+  │■■■└───C
+  │■■■■■■■│
+  D───────E</p>
+<p>以 A、D 所在的竖线为轴：上面一层离轴最远 3 格，下面一层 7 格（按图中比例）→ 一个"小圆柱叠在大圆盘上"。以 C、E 的竖线为轴：上层那块离轴有 4～7 格远，最远的 A 那一侧也是 7 格，和下层一样 → 转出来是一个上下一样粗的圆柱（上半截中间是空心的，外面看不出）。同一个图形，换轴就完全不同。</p>
+<h3>小技巧</h3>
+<ul><li>先列出所有可能的轴（同一行或同一列的两个字母），一般只有 3～5 条，逐条想象比逐个看造型快。</li>
+<li>注意台阶出现在轴上的哪个位置（靠上还是靠下），造型可以上下颠倒摆放。</li></ul>
+</details>
+      <div class="row">
+        <select id="t-lvl" aria-label="题目"><option value="1">简单：6 个造型</option><option value="2">标准：带斜边，8 个造型</option><option value="3">困难：可用斜轴，9 个造型</option></select>
+        <button class="btn pri" id="t-new">新题</button>
+      </div>
+      <div class="row">
+        <button class="btn pri" id="t-sub">提交</button>
+        <button class="btn" id="t-hint">提示</button>
+        <button class="btn" id="t-clear">清除选择</button>
+        <button class="btn" id="t-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="t-time">0:00</b></span><span>提交 <b id="t-tries">0</b></span><span>题号 <b id="t-code"></b></span></p>
+      <p id="t-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 T2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);padding:12px;border-radius:12px;white-space:pre-wrap"></pre>
+</main>
+
+<footer class="band">
+  <p>随机题保证答案唯一：程序精确计算每条字母连线转出的旋转体轮廓，正确造型只能由一条连线得到；所有干扰造型和任何一条字母连线转出的都不一样（上下颠倒也算同一个造型）。</p>
+  <p>规则为练习改编版：节目里是立体异形体绕轴旋转，这里简化为平面图形绕轴旋转。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+var TIERS={1:{w:4,n:[5,7],tri:0,lib:6,mk:5,minC:3,diag:false},2:{w:5,n:[7,10],tri:2,lib:8,mk:6,minC:3,diag:false},3:{w:5,n:[7,10],tri:2,lib:9,mk:7,minC:4,diag:true}};
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+var LET='ABCDEFGHIJ';
+var S2=Math.SQRT1_2;
+/* 格子：0 空，1 满，2..5 直角三角形（直角在 左上/右上/右下/左下） */
+var CORN=[[0,0],[1,0],[1,1],[0,1]];
+function cellPoly(x,y,v){
+  if(v===1)return [[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+  var rc=v-2,pts=[];for(var c=0;c<4;c++)if(c!==(rc+2)%4)pts.push([x+CORN[c][0],y+CORN[c][1]]);return pts;
+}
+function pieces(g){var ps=[];for(var y=0;y<g.length;y++)for(var x=0;x<g[y].length;x++)if(g[y][x])ps.push(cellPoly(x,y,g[y][x]));return ps}
+function ekey(a,b){var k1=a[0]+','+a[1],k2=b[0]+','+b[1];return k1<k2?k1+'|'+k2:k2+'|'+k1}
+function edgeMap(ps){var m={};for(var i=0;i<ps.length;i++){var p=ps[i];for(var j=0;j<p.length;j++){var k=ekey(p[j],p[(j+1)%p.length]);(m[k]=m[k]||[]).push(i)}}return m}
+function connected(ps){
+  if(!ps.length)return false;var m=edgeMap(ps),adj=[],i,k;for(i=0;i<ps.length;i++)adj.push([]);
+  for(k in m)if(m.hasOwnProperty(k)&&m[k].length===2){adj[m[k][0]].push(m[k][1]);adj[m[k][1]].push(m[k][0])}
+  var seen=[0],q=[0],vis={0:1};while(q.length){var u=q.pop();for(i=0;i<adj[u].length;i++)if(!vis[adj[u][i]]){vis[adj[u][i]]=1;seen.push(adj[u][i]);q.push(adj[u][i])}}
+  return seen.length===ps.length;
+}
+function cloneG(g){var h=[];for(var y=0;y<g.length;y++)h.push(g[y].slice());return h}
+function cov(v,c){if(!v)return 0;if(v===1)return 2;var rc=v-2;if(c===rc)return 2;if(c===(rc+2)%4)return 0;return 1}
+function at(g,x,y){return y>=0&&y<g.length&&x>=0&&x<g[0].length?g[y][x]:0}
+function latticeInfo(g){
+  var W=g[0].length,H=g.length,on=[],bd=[];
+  for(var py=0;py<=H;py++)for(var px=0;px<=W;px++){
+    var q=[cov(at(g,px-1,py-1),2),cov(at(g,px,py-1),3),cov(at(g,px,py),0),cov(at(g,px-1,py),1)];
+    var any=q[0]||q[1]||q[2]||q[3],all=q[0]===2&&q[1]===2&&q[2]===2&&q[3]===2;
+    if(any)on.push([px,py]);if(any&&!all)bd.push([px,py]);
+  }
+  return {on:on,bd:bd};
+}
+function lineOf(a,b,diag){
+  if(a[1]===b[1])return 'H'+a[1];if(a[0]===b[0])return 'V'+a[0];
+  if(diag&&a[0]-a[1]===b[0]-b[1])return 'A'+(a[0]-a[1]);if(diag&&a[0]+a[1]===b[0]+b[1])return 'B'+(a[0]+a[1]);return null;
+}
+function linesThrough(p,diag){var a=['H'+p[1],'V'+p[0]];if(diag){a.push('A'+(p[0]-p[1]));a.push('B'+(p[0]+p[1]))}return a}
+function lineGeom(key){
+  var d=key.charAt(0),c=+key.slice(1);
+  if(d==='H')return {P:[0,c],u:[1,0],h:0.5};if(d==='V')return {P:[c,0],u:[0,1],h:0.5};
+  if(d==='A')return {P:[c,0],u:[S2,S2],h:S2/2};return {P:[c,0],u:[S2,-S2],h:S2/2};
+}
+function sliceR(TS,t){
+  var best=-1;
+  for(var i=0;i<TS.length;i++){var p=TS[i];
+    for(var j=0;j<p.length;j++){var a=p[j],b=p[(j+1)%p.length],lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0]);
+      if(t<lo-1e-9||t>hi+1e-9)continue;var s;
+      if(hi-lo<1e-9)s=Math.max(Math.abs(a[1]),Math.abs(b[1]));else s=Math.abs(a[1]+(t-a[0])/(b[0]-a[0])*(b[1]-a[1]));
+      if(s>best)best=s}}
+  return best<0?0:best;
+}
+function profile(ps,key){
+  var G=lineGeom(key),u=G.u,n=[-u[1],u[0]],TS=[],tmin=1e9,tmax=-1e9,i,j;
+  for(i=0;i<ps.length;i++){var q=[];for(j=0;j<ps[i].length;j++){var dx=ps[i][j][0]-G.P[0],dy=ps[i][j][1]-G.P[1],t=dx*u[0]+dy*u[1],s=dx*n[0]+dy*n[1];q.push([t,s]);if(t<tmin)tmin=t;if(t>tmax)tmax=t}TS.push(q)}
+  var h=G.h,N=Math.round((tmax-tmin)/h),e=h*1e-4,pts=[];
+  for(i=0;i<N;i++){var a=tmin+i*h,b=a+h;pts.push([sliceR(TS,a+e),sliceR(TS,b-e)])}
+  var f=[],rv=[];for(i=0;i<N;i++){f.push(pts[i][0].toFixed(3)+'/'+pts[i][1].toFixed(3));rv.push(pts[N-1-i][1].toFixed(3)+'/'+pts[N-1-i][0].toFixed(3))}
+  var k1=h.toFixed(3)+':'+f.join(' '),k2=h.toFixed(3)+':'+rv.join(' ');
+  return {k:k1<k2?k1:k2,pts:pts,h:h,L:N*h};
+}
+function growShape(r,T){
+  var W=T.w,g=[],x,y,i;for(y=0;y<W;y++){g.push([]);for(x=0;x<W;x++)g[y].push(0)}
+  var n=T.n[0]+ri(r,T.n[1]-T.n[0]+1),cx=ri(r,W),cy=ri(r,W),cnt=1;g[cy][cx]=1;
+  var D=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(var guard=0;cnt<n&&guard<500;guard++){
+    var cand=[];for(y=0;y<W;y++)for(x=0;x<W;x++)if(!g[y][x])for(i=0;i<4;i++)if(at(g,x+D[i][0],y+D[i][1])===1){cand.push([x,y]);break}
+    if(!cand.length)break;var c=cand[ri(r,cand.length)];g[c[1]][c[0]]=1;cnt++;
+  }
+  var nt=T.tri?1+ri(r,T.tri):0;
+  for(var k=0;k<nt;k++){
+    var opts=[];
+    for(y=0;y<W;y++)for(x=0;x<W;x++)if(!g[y][x]){
+      if(at(g,x-1,y)===1){opts.push([x,y,2]);opts.push([x,y,5])}
+      if(at(g,x+1,y)===1){opts.push([x,y,3]);opts.push([x,y,4])}
+      if(at(g,x,y-1)===1){opts.push([x,y,2]);opts.push([x,y,3])}
+      if(at(g,x,y+1)===1){opts.push([x,y,4]);opts.push([x,y,5])}
+    }
+    if(!opts.length)break;var o=opts[ri(r,opts.length)];g[o[1]][o[0]]=o[2];
+  }
+  // 若有空行空列，裁掉以免浪费空间
+  return trim(g);
+}
+function trim(g){
+  var H=g.length,W=g[0].length,x0=W,x1=-1,y0=H,y1=-1,x,y;
+  for(y=0;y<H;y++)for(x=0;x<W;x++)if(g[y][x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  var h=[];for(y=y0;y<=y1;y++)h.push(g[y].slice(x0,x1+1));return h;
+}
+function mutateG(r,g){
+  var h=cloneG(g),H=h.length,W=h[0].length,x,y,kind=ri(r,3),cand=[];
+  if(kind===0){for(y=0;y<H;y++)for(x=0;x<W;x++)if(h[y][x])cand.push([x,y]);var c=cand[ri(r,cand.length)];h[c[1]][c[0]]=0}
+  else if(kind===1){
+    // 先在四周补一圈空白，再加一格
+    var p=[],row=[];for(x=0;x<W+2;x++)row.push(0);p.push(row.slice());for(y=0;y<H;y++)p.push([0].concat(h[y],[0]));p.push(row.slice());h=p;
+    for(y=0;y<H+2;y++)for(x=0;x<W+2;x++)if(!h[y][x]&&(at(h,x+1,y)===1||at(h,x-1,y)===1||at(h,x,y+1)===1||at(h,x,y-1)===1))cand.push([x,y]);
+    var c2=cand[ri(r,cand.length)];h[c2[1]][c2[0]]=r()<0.7?1:2+ri(r,4);
+  }else{for(y=0;y<H;y++)for(x=0;x<W;x++)if(h[y][x])cand.push([x,y]);var c3=cand[ri(r,cand.length)],v=h[c3[1]][c3[0]];h[c3[1]][c3[0]]=v===1?2+ri(r,4):(r()<0.5?1:2+(v-2+1+ri(r,3))%4)}
+  var ps=pieces(h);if(!connected(ps))return null;
+  return trim(h);
+}
+function pickMarkers(r,bd,T){
+  var pts=shuffle(r,bd.slice()),mk=[],i,j;
+  for(i=0;i<pts.length&&mk.length<T.mk;i++){
+    var p=pts[i],ok=true,ls=linesThrough(p,T.diag);
+    for(j=0;j<ls.length&&ok;j++){var c=0;for(var m=0;m<mk.length;m++)if(linesThrough(mk[m],T.diag).indexOf(ls[j])>=0)c++;if(c>=2)ok=false}
+    if(ok)mk.push(p);
+  }
+  return mk;
+}
+function generate(tier,seed){
+  var T=TIERS[tier],r=rng(seed*7+tier);
+  for(var att=0;att<400;att++){
+    var g=growShape(r,T),ps=pieces(g);
+    if(!connected(ps))continue;
+    if(T.tri&&ps.length===countFull(g))continue;
+    var LI=latticeInfo(g),mk=pickMarkers(r,LI.bd,T);
+    if(mk.length<Math.min(T.mk,5))continue;
+    mk.sort(function(a,b){return a[1]-b[1]||a[0]-b[0]});
+    var cands=[],ck={},i,j,hasDiag=false;
+    for(i=0;i<mk.length;i++)for(j=i+1;j<mk.length;j++){var lk=lineOf(mk[i],mk[j],T.diag);if(lk){var pr=profile(ps,lk);cands.push({a:i,b:j,line:lk,pr:pr});ck[pr.k]=(ck[pr.k]||0)+1;if(lk.charAt(0)==='A'||lk.charAt(0)==='B')hasDiag=true}}
+    if(cands.length<T.minC||(T.diag&&!hasDiag))continue;
+    var good=[];for(i=0;i<cands.length;i++)if(ck[cands[i].pr.k]===1)good.push(cands[i]);
+    if(!good.length)continue;
+    var ans=null;
+    if(T.diag&&r()<0.5){for(i=0;i<good.length;i++)if('AB'.indexOf(good[i].line.charAt(0))>=0){ans=good[i];break}}
+    if(!ans)ans=good[ri(r,good.length)];
+    // 干扰项
+    var used={},lib=[],k;for(k in ck)if(ck.hasOwnProperty(k))used[k]=1;
+    var want=T.lib-1,near=Math.ceil(want/2),pool1=[],pool2=[];
+    for(i=0;i<LI.on.length;i++){var ls=linesThrough(LI.on[i],T.diag);for(j=0;j<ls.length;j++)if(pool1.indexOf(ls[j])<0)pool1.push(ls[j])}
+    shuffle(r,pool1);
+    for(var tries=0;tries<60&&pool2.length<want;tries++){
+      var mg=mutateG(r,g);if(!mg)continue;var mps=pieces(mg);
+      var lk2=r()<0.65?ans.line:cands[ri(r,cands.length)].line;
+      // 变形后的图可能被裁剪平移，轴需要按同一参照：改用在原坐标下变形
+      var pr2=profileShift(g,mg,mps,lk2);if(!pr2)continue;
+      if(!used[pr2.k]){used[pr2.k]=1;pool2.push(pr2)}
+    }
+    for(i=0;i<pool2.length&&lib.length<near;i++)lib.push(pool2[i]);
+    for(i=0;i<pool1.length&&lib.length<want;i++){var pr3=profile(ps,pool1[i]);if(!used[pr3.k]){used[pr3.k]=1;lib.push(pr3)}}
+    for(i=near;i<pool2.length&&lib.length<want;i++)lib.push(pool2[i]);
+    if(lib.length<want)continue;
+    lib.push(ans.pr);
+    shuffle(r,lib);
+    var cards=[];for(i=0;i<lib.length;i++)cards.push({pr:lib[i],flip:r()<0.5});
+    return {tier:tier,seed:seed,g:g,ps:ps,mk:mk,cands:cands,ans:ans,ansIdx:lib.indexOf(ans.pr),cards:cards,diag:T.diag};
+  }
+  return null;
+}
+function countFull(g){var c=0;for(var y=0;y<g.length;y++)for(var x=0;x<g[y].length;x++)if(g[y][x]===1)c++;return c}
+// 变形图经过补边/裁剪会平移；找出平移量让它和原图对齐，再在原坐标的轴上算轮廓
+function profileShift(g,mg,mps,key){
+  var H=g.length,W=g[0].length,best=null;
+  for(var oy=-1;oy<=1;oy++)for(var ox=-1;ox<=1;ox++){
+    var diff=0,x,y;
+    for(y=-1;y<=H;y++)for(x=-1;x<=W;x++){if(at(g,x,y)!==at(mg,x-ox,y-oy))diff++}
+    if(best===null||diff<best.d)best={d:diff,ox:ox,oy:oy};
+  }
+  if(!best||best.d>1)return null;
+  var sh=[];for(var i=0;i<mps.length;i++){var q=[];for(var j=0;j<mps[i].length;j++)q.push([mps[i][j][0]+best.ox,mps[i][j][1]+best.oy]);sh.push(q)}
+  return profile(sh,key);
+}
+
+var $=function(id){return document.getElementById(id)};
+var KEY='tuoluo-v1',P=null,S=null,CS=48,PAD=26;
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'T'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('t-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function X(v){return PAD+v*CS}
+function axisSeg(key){
+  var H=P.g.length,W=P.g[0].length,d=key.charAt(0),c=+key.slice(1),m=0.45;
+  if(d==='H')return [[-m,c],[W+m,c]];if(d==='V')return [[c,-m],[c,H+m]];
+  var pts=[],t;
+  if(d==='A'){for(t=-m;t<=W+m+1e-9;t+=0.05){var y=t-c;if(y>=-m&&y<=H+m)pts.push([t,y])}}
+  else{for(t=-m;t<=W+m+1e-9;t+=0.05){var y2=c-t;if(y2>=-m&&y2<=H+m)pts.push([t,y2])}}
+  return pts.length?[pts[0],pts[pts.length-1]]:null;
+}
+function renderShape(){
+  var g=P.g,H=g.length,W=g[0].length,s='',x,y,i;
+  for(x=0;x<=W;x++)s+='<line class="gl" x1="'+X(x)+'" y1="'+X(0)+'" x2="'+X(x)+'" y2="'+X(H)+'"/>';
+  for(y=0;y<=H;y++)s+='<line class="gl" x1="'+X(0)+'" y1="'+X(y)+'" x2="'+X(W)+'" y2="'+X(y)+'"/>';
+  for(i=0;i<P.ps.length;i++){var pt=[];for(var j=0;j<P.ps[i].length;j++)pt.push(X(P.ps[i][j][0])+','+X(P.ps[i][j][1]));s+='<polygon class="sh" points="'+pt.join(' ')+'"/>'}
+  var em=edgeMap(P.ps),k;for(k in em)if(em.hasOwnProperty(k)&&em[k].length===1){var ab=k.split('|'),a=ab[0].split(','),b=ab[1].split(',');s+='<line class="se" x1="'+X(+a[0])+'" y1="'+X(+a[1])+'" x2="'+X(+b[0])+'" y2="'+X(+b[1])+'"/>'}
+  var line=S.sel.length===2?lineOf(P.mk[S.sel[0]],P.mk[S.sel[1]],P.diag):null;
+  if(line){var sg=axisSeg(line);if(sg)s+='<line class="ax'+(S.done?' ok':'')+'" x1="'+X(sg[0][0])+'" y1="'+X(sg[0][1])+'" x2="'+X(sg[1][0])+'" y2="'+X(sg[1][1])+'"/>'}
+  for(i=0;i<P.mk.length;i++){var m=P.mk[i];
+    s+='<g class="mk'+(S.sel.indexOf(i)>=0?' on':'')+(S.hint>=2&&(i===P.ans.a||(S.hint>=3&&i===P.ans.b))?' hint':'')+'"><circle cx="'+X(m[0])+'" cy="'+X(m[1])+'" r="13"/><text x="'+X(m[0])+'" y="'+X(m[1])+'">'+LET.charAt(i)+'</text><circle class="hit" data-m="'+i+'" cx="'+X(m[0])+'" cy="'+X(m[1])+'" r="22"><title>'+LET.charAt(i)+'</title></circle></g>'}
+  $('t-shape').innerHTML='<svg viewBox="0 0 '+(2*PAD+W*CS)+' '+(2*PAD+H*CS)+'">'+s+'</svg>';
+  var pk=$('t-pick');
+  var axt=S.sel.length===2?LET.charAt(S.sel[0])+LET.charAt(S.sel[1])+(line?'':'（不是横/竖'+(P.diag?'/45°斜':'')+'线，不能当轴）'):(S.sel.length===1?LET.charAt(S.sel[0])+' + ?':'未选');
+  pk.innerHTML='转轴：<b>'+axt+'</b>　造型：<b>'+(S.card>=0?'第 '+(S.card+1)+' 号':'未选')+'</b>';
+}
+function solidSVG(pr,flip,U,LM){
+  var VW=120,VH=10+LM*U+26,cx=VW/2,N=pr.pts.length,y0=12+(LM-pr.L)*U/2,i;
+  var pts=[];for(i=0;i<N;i++){var q=flip?[pr.pts[N-1-i][1],pr.pts[N-1-i][0]]:pr.pts[i];pts.push(q)}
+  function yy(t){return y0+t*U}
+  var right=[],left=[];
+  for(i=0;i<N;i++){right.push([cx+pts[i][0]*U,yy(i*pr.h)]);right.push([cx+pts[i][1]*U,yy((i+1)*pr.h)])}
+  for(i=right.length-1;i>=0;i--)left.push([2*cx-right[i][0],right[i][1]]);
+  var rb=pts[N-1][1]*U,rt=pts[0][0]*U,yb=yy(pr.L),k=0.22;
+  var d='M'+right[0][0].toFixed(1)+' '+right[0][1].toFixed(1);
+  for(i=1;i<right.length;i++)d+='L'+right[i][0].toFixed(1)+' '+right[i][1].toFixed(1);
+  if(rb>0.5)d+='A'+rb.toFixed(1)+' '+(rb*k).toFixed(1)+' 0 0 1 '+(cx-rb).toFixed(1)+' '+yb.toFixed(1);
+  for(i=1;i<left.length;i++)d+='L'+left[i][0].toFixed(1)+' '+left[i][1].toFixed(1);
+  d+='Z';
+  var s='<line class="sa" x1="'+cx+'" y1="4" x2="'+cx+'" y2="'+(VH-4)+'"/><path class="sb" fill="url(#tlg)" d="'+d+'"/>';
+  // 中间的台阶/折线位置画前半椭圆
+  for(i=1;i<N;i++){var a=pts[i-1][1],b=pts[i][0],sa=pts[i-1][1]-pts[i-1][0],sb=pts[i][1]-pts[i][0];
+    if(Math.abs(a-b)>1e-6||Math.abs(sa-sb)>1e-6){var y=yy(i*pr.h),rr=[a,b];
+      if(Math.abs(a-b)<1e-6)rr=[a];
+      for(var j=0;j<rr.length;j++){var R=rr[j]*U;if(R<0.5)continue;
+        s+='<path class="sl'+(rr.length===1?' kk':'')+'" d="M'+(cx-R).toFixed(1)+' '+y.toFixed(1)+'A'+R.toFixed(1)+' '+(R*k).toFixed(1)+' 0 0 0 '+(cx+R).toFixed(1)+' '+y.toFixed(1)+'"/>'}}}
+  if(rt>0.5)s+='<ellipse class="sc" cx="'+cx+'" cy="'+yy(0).toFixed(1)+'" rx="'+rt.toFixed(1)+'" ry="'+(rt*k).toFixed(1)+'"/>';
+  return '<svg viewBox="0 0 '+VW+' '+VH.toFixed(1)+'">'+s+'</svg>';
+}
+function buildLib(){
+  var LM=0,RM=0,i,j;
+  for(i=0;i<P.cards.length;i++){var pr=P.cards[i].pr;if(pr.L>LM)LM=pr.L;for(j=0;j<pr.pts.length;j++)RM=Math.max(RM,pr.pts[j][0],pr.pts[j][1])}
+  var U=Math.min(54/RM,120/LM),h='';
+  for(i=0;i<P.cards.length;i++)h+='<button type="button" class="cd" data-c="'+i+'" aria-label="造型 '+(i+1)+'"><span>'+(i+1)+'</span>'+solidSVG(P.cards[i].pr,P.cards[i].flip,U,LM)+'</button>';
+  $('t-lib').innerHTML=h;
+}
+function renderLib(){var bs=$('t-lib').childNodes;for(var i=0;i<bs.length;i++)bs[i].className='cd'+(i===S.card?(S.done?' ok':' on'):'')+(S.done&&i===P.ansIdx&&i!==S.card?' ok':'')}
+function render(){renderShape();renderLib();$('t-tries').textContent=S.tries;$('t-time').textContent=fmt(S.t)}
+function load(tier,seed,state){
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;var ok=state&&Object.prototype.toString.call(state.sel)==='[object Array]'&&state.sel.length<=2;
+  if(ok){for(var i=0;i<state.sel.length;i++){var v=state.sel[i];if(typeof v!=='number'||v<0||v>=P.mk.length||v!==Math.floor(v))ok=false}if(typeof state.card!=='number'||state.card<-1||state.card>=P.cards.length)ok=false}
+  S=ok?state:{tier:tier,seed:seed,sel:[],card:-1,t:0,tries:0,hint:0,done:false};
+  S.tier=tier;S.seed=seed;S.tries=+S.tries||0;S.hint=+S.hint||0;
+  buildLib();render();
+  $('t-code').textContent=codeOf();$('t-lvl').value=String(tier);
+  if(S.done)msg('这道题已经完成了，用时 '+fmt(S.t)+'。点「新题」换一道。','win');else msg('');
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+function tapMarker(i){
+  if(S.done)return;
+  var k=S.sel.indexOf(i);if(k>=0)S.sel.splice(k,1);else{S.sel.push(i);if(S.sel.length>2)S.sel.shift()}
+  msg('');render();save();
+}
+function tapCard(i){if(S.done)return;S.card=S.card===i?-1:i;msg('');render();save()}
+function submit(){
+  if(S.done){msg('已经完成了，点「新题」换一道。','win');return}
+  if(S.card<0||S.sel.length<2){msg('要先选一个造型，再选两个字母当转轴。','warn');return}
+  var line=lineOf(P.mk[S.sel[0]],P.mk[S.sel[1]],P.diag);
+  if(!line){msg('这两点的连线不是横线、竖线'+(P.diag?'或 45° 斜线':'')+'，不能当转轴。','warn');return}
+  S.tries++;
+  var cOk=S.card===P.ansIdx,aOk=line===P.ans.line;
+  if(cOk&&aOk){S.done=true;render();msg('完成！第 '+(S.card+1)+' 号造型，转轴 '+LET.charAt(P.ans.a)+LET.charAt(P.ans.b)+'，用时 '+fmt(S.t)+'，提交 '+S.tries+' 次'+(S.hint?'，用了 '+S.hint+' 次提示':'')+'。','win')}
+  else if(cOk)msg('造型选对了，但转轴不对：'+LET.charAt(S.sel[0])+LET.charAt(S.sel[1])+' 转出来不是它。','warn');
+  else if(aOk)msg('转轴选对了，但造型不对：再对照每一层离轴最远的距离。','warn');
+  else msg('造型和转轴都不对。'+LET.charAt(S.sel[0])+LET.charAt(S.sel[1])+' 转出来的造型不在库里（或不是你选的这个）。','warn');
+  render();save();
+}
+$('t-shape').addEventListener('click',function(ev){var t=ev.target;if(t&&t.getAttribute&&t.getAttribute('data-m'))tapMarker(+t.getAttribute('data-m'))});
+$('t-lib').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!(t.getAttribute&&t.getAttribute('data-c')))t=t.parentNode;if(t&&t!==this)tapCard(+t.getAttribute('data-c'))});
+$('t-new').addEventListener('click',function(){load(+$('t-lvl').value,newSeed())});
+$('t-lvl').addEventListener('change',function(){load(+$('t-lvl').value,newSeed())});
+$('t-sub').addEventListener('click',submit);
+$('t-clear').addEventListener('click',function(){if(S.done)return;S.sel=[];S.card=-1;msg('');render();save()});
+$('t-hint').addEventListener('click',function(){
+  if(S.done)return;S.hint++;var d=P.ans.line.charAt(0),dn=d==='H'?'横线':d==='V'?'竖线':'45° 斜线';
+  if(S.hint===1)msg('提示 1：正确的转轴是一条'+dn+'。');
+  else if(S.hint===2)msg('提示 2：转轴的一个端点是 '+LET.charAt(P.ans.a)+'（绿圈）。');
+  else{S.sel=[P.ans.a,P.ans.b];S.card=P.ansIdx;msg('答案：转轴 '+LET.charAt(P.ans.a)+LET.charAt(P.ans.b)+'，第 '+(P.ansIdx+1)+' 号造型。点「提交」确认。')}
+  render();save();
+});
+$('t-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/^#/,'').replace(/\s+/g,'').toUpperCase().match(/^T([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=parseCode($('code-in').value),out=$('code-msg');
+  if(!m){out.textContent='题号格式不对，应类似 T2-48213。';return}
+  if(load(m[0],m[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('t-time').textContent=fmt(S.t);
+  if(S.t%5===0)save();
+}
+function selftest(){
+  var out=[],t0=Date.now(),fails=0,tot=0,maxMs=0,diagAns=0,ncand=0;
+  for(var tier=1;tier<=3;tier++)for(var s=1;s<=60;s++){
+    var a=Date.now(),p=generate(tier,s*977%99999+1),ms=Date.now()-a;if(ms>maxMs)maxMs=ms;tot++;
+    if(!p){fails++;out.push('生成失败 '+tier+'-'+s);continue}
+    var ok=p.cards.length===TIERS[tier].lib,i,j,keys={},cand={};
+    for(i=0;i<p.cands.length;i++){var k=profile(p.ps,p.cands[i].line).k;cand[k]=(cand[k]||0)+1}
+    for(i=0;i<p.cards.length;i++){var kk=p.cards[i].pr.k;if(keys[kk])ok=false;keys[kk]=1;if(i===p.ansIdx){if(cand[kk]!==1)ok=false}else if(cand[kk])ok=false}
+    // 答案唯一：能转出库中某造型的字母连线只有一条
+    var hits=0;for(i=0;i<p.cands.length;i++)if(keys[p.cands[i].pr.k])hits++;if(hits!==1)ok=false;
+    if('AB'.indexOf(p.ans.line.charAt(0))>=0)diagAns++;ncand+=p.cands.length;
+    if(!ok){fails++;out.push('校验失败 '+tier+'-'+s)}
+  }
+  out.push('共 '+tot+' 题，失败 '+fails+'，斜轴答案 '+diagAns+' 题，平均可选轴 '+(ncand/tot).toFixed(1)+'，单题最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
+  // 轮廓计算抽查：1×2 竖条绕左边竖轴 = 半径 1、长 2 的圆柱
+  var pr=profile([[[0,0],[1,0],[1,2],[0,2]]],'V0');out.push('圆柱检查 '+(pr.k==='0.500:1.000/1.000 1.000/1.000 1.000/1.000 1.000/1.000'?'OK':'FAIL '+pr.k));
+  var pt=profile([[[0,0],[1,1],[0,1]]],'V0');out.push('圆锥检查 '+(pt.k==='0.500:0.000/0.500 0.500/1.000'||pt.k==='0.500:1.000/0.500 0.500/0.000'?'OK':'FAIL '+pt.k));
+  load(3,4242);$('t-hint').click();$('t-hint').click();$('t-hint').click();$('t-sub').click();
+  out.push('UI 胜利判定 '+(S.done&&$('t-msg').className.indexOf('win')>=0?'OK':'FAIL'));
+  var el=$('selftest');el.style.display='block';el.textContent=out.join('\n');
+  try{localStorage.removeItem(KEY)}catch(e){}
+}
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1;
+var hc=parseCode(location.hash);
+if(location.search.indexOf('selftest')>=0)selftest();
+else if(hc&&!(okSaved&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(okSaved){saved.t=+saved.t||0;saved.done=!!saved.done;load(saved.tier,saved.seed,saved)}
+else load(1,newSeed());
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

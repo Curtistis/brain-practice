@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="箭阵迷域">
+<title>箭阵迷域 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的箭阵迷域：每格都有箭头，只有没被任何箭头指着的格子才能消除，消掉全部格子。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+
+/* 箭阵 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.bwrap{width:min(100%,640px)}
+.board{display:grid;grid-template-columns:1.1em repeat(var(--n),minmax(0,1fr));gap:3px;width:100%;font-size:13px;color:var(--mut);font-weight:700;user-select:none;-webkit-user-select:none}
+.board .lb{display:flex;align-items:center;justify-content:center}
+.ac{position:relative;aspect-ratio:1/1;border-radius:9px;border:2px solid var(--line);background:var(--cell);color:var(--ink);padding:0;cursor:pointer;display:block;transition:background .15s,opacity .2s,transform .15s}
+@supports not (aspect-ratio:1/1){.ac{height:0;padding-bottom:100%}}
+.ac svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.ac .ar{stroke:currentColor;fill:currentColor}
+.ac .ar line{stroke-width:7;stroke-linecap:round}
+.ac .dot{fill:currentColor}
+.ac.gone{background:transparent;border-style:dashed;border-color:var(--line);cursor:default;opacity:.45}
+.ac.gone svg{display:none}
+.ac.free{border-color:var(--green)}
+.ac.hint{background:var(--ok);border-color:var(--green);box-shadow:0 0 0 3px var(--green)}
+.ac.bad{background:var(--bad);border-color:var(--red);animation:shk .35s}
+.ac.ptr{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.ac .ar.hot{stroke:var(--red);fill:var(--red)}
+.ac .cnt{position:absolute;right:3px;top:1px;font-size:11px;line-height:1;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
+.ac .cnt.z{color:var(--green)}
+.ac .ord{position:absolute;left:3px;bottom:2px;font-size:11px;line-height:1;font-weight:800;color:var(--acc)}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.tg{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;cursor:pointer}
+.tg input{width:20px;height:20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);width:100%;max-width:640px}
+@supports not (aspect-ratio:1/1){
+.row>*,.stat>*,.code>*,.legend>*{margin:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>箭阵迷域</h1>
+  <p>每个格子里都有几支箭头。只有<b>没被任何箭头指着</b>的格子才能消掉；格子消掉后，穿过它的箭头会继续指向后面的格子。把整盘格子全部消除。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+
+<main class="band">
+  <section class="game" id="v-jianzhen">
+    <div class="stage">
+      <p class="ttl">箭阵 <small>点一个格子消除它；被指着的格子点了不会消，还要罚时 5 秒</small></p>
+      <div class="bwrap"><div id="j-board" class="board" aria-label="箭阵盘面"></div></div>
+      <div class="legend"><span>右上角小数字 = 现在有几支箭指着它（开关在右侧）</span></div>
+    </div>
+    <aside class="side">
+      <h2>箭阵迷域</h2>
+      <ol class="rules">
+        <li>每个格子有 1–3 支箭头，方向是上下左右或斜向（共 8 个方向）。</li>
+        <li>一支箭头<b>指向</b>它这个方向上遇到的<b>第一个还没消除的格子</b>；中间已经消掉的格子直接跳过。射出盘面的箭头不指向任何格子。</li>
+        <li>只有<b>当前没有任何箭头指着</b>的格子可以消除。点它就消掉。</li>
+        <li>点到被指着的格子：不会消除，罚时 <b>+5 秒</b>，并用红色标出是谁在指着它。</li>
+        <li>把全部格子消除就过关。</li>
+      </ol>
+      <p class="hint">消掉的格子不会再回来（可以用「撤销」悔一步，但罚时不退）。坐标：列 A、B、C…，行 1、2、3…</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>1. 只看"有没有人指它"</h3>
+<p>判断一个格子能不能消，<b>不看它自己的箭头</b>，而是看周围：沿它的 8 个方向往外找，遇到的第一个格子有没有一支箭正好朝它射回来。8 个方向都没有，就能消。</p>
+<h3>2. 先从"被指少"的地方下手</h3>
+<p>一个格子 8 个方向上的邻居越少，被指的可能就越小。盘边、角落的格子邻居少，常常是突破口；而被好几支箭同时盯着的格子，基本要等到最后。</p>
+<h3>3. 消一格，只会"解放"别人</h3>
+<p>能消掉 X，说明没有箭指着 X，所以 X 消失后也不会有箭"穿过它"去指别的格子——<b>消除永远不会让局面变难</b>，不用担心顺序走错。</p>
+<p>变化来自 X 自己的箭头：X 原来指着的那些格子，各少了一个"指它的人"，可能就此变成可消。所以每消一格，马上沿<b>它的箭头</b>看过去，落点那格就是下一个候选。</p>
+<h3>4. 罚时比思考更贵</h3>
+<p>点错一次 +5 秒。拿不准时宁可多看一眼 8 个方向；也可以打开"显示被指次数"练习，熟练后再关掉。</p>
+<h3>小例子（一行 4 格）</h3>
+<p class="eg">  A1   B1   C1   D1
+  →    ←↑   →    ↓</p>
+<ol><li>A1 的箭朝右，指着 B1；B1 的箭朝左指着 A1、朝上射出盘面；C1 朝右指着 D1；D1 朝下射出盘面。</li>
+<li>谁没被指？A1 被 B1 指，B1 被 A1 指，D1 被 C1 指；<b>C1 没人指</b>（B1 朝左、D1 朝下都不指它）。</li>
+<li>消掉 C1 → D1 不再被指 → 消 D1。</li>
+<li>剩下 A1、B1 互相指着，谁也消不掉——这就是死局。本页随机题保证<b>不会出现这种互相指的圈</b>，所以一定能全部消完。</li></ol>
+</details>
+      <div class="row">
+        <select id="j-lvl" aria-label="难度"><option value="1">简单 6×6</option><option value="2">标准 8×8（节目同款）</option><option value="3">困难 10×10</option></select>
+        <button class="btn pri" id="j-new">新题</button>
+      </div>
+      <div class="row">
+        <label class="tg"><input type="checkbox" id="j-cnt">显示被指次数</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="j-hint">提示</button>
+        <button class="btn" id="j-undo">撤销</button>
+        <button class="btn" id="j-reset">重来</button>
+        <button class="btn" id="j-ans">看答案</button>
+        <button class="btn" id="j-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="j-time">0:00</b></span><span>剩余 <b id="j-left">0</b></span><span>罚时 <b id="j-pen">0</b></span><span>提示 <b id="j-hints">0</b></span><span>题号 <b id="j-code"></b></span></p>
+      <p id="j-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 J2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);padding:12px;border-radius:12px;white-space:pre-wrap"></pre>
+</main>
+
+<footer class="band">
+  <p>随机题保证可以全部消完：每一步只要挑一个没被指着的格子消掉，就一定不会卡死（消除顺序不唯一）。</p>
+  <p>规则为练习改编版：节目中还有比赛用时、判定方式等细节，这里只保留"箭头指向第一个尚存格子、只能消除没被指的格子"这条核心规则。</p>
+</footer>
+
+<script>
+(function(){'use strict';
+/*CORE-START*/
+var TIERS={1:{n:6},2:{n:8},3:{n:10}};
+var DR=[-1,-1,0,1,1,1,0,-1],DC=[0,1,1,1,0,-1,-1,-1]; // 上 右上 右 右下 下 左下 左 左上
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function inB(n,rr,cc){return rr>=0&&cc>=0&&rr<n&&cc<n}
+// 生成：倒着"种"格子——先定最后消除的格子（必须在盘边或挨着已种的格子），
+// 于是每个格子的箭头只指向更晚消除的相邻格或盘外，指向图无环 ⇒ 必然可解。
+function generate(tier,seed){
+  var n=TIERS[tier].n,r=rng(seed*13+tier),N=n*n,i,d;
+  for(var att=0;att<50;att++){
+    var pos=[],placed=[];for(i=0;i<N;i++){pos.push(-1);placed.push(false)}
+    var k=N-1;
+    while(k>=0){
+      var el=[];
+      for(i=0;i<N;i++){if(placed[i])continue;var rr=Math.floor(i/n),cc=i%n,ok=false,adj=0;
+        for(d=0;d<8;d++){var r2=rr+DR[d],c2=cc+DC[d];if(!inB(n,r2,c2))ok=true;else if(placed[r2*n+c2]){ok=true;adj++}}
+        if(ok){el.push(i);el.push(i);if(adj>=2)el.push(i)}}
+      var pick=el[ri(r,el.length)];placed[pick]=true;pos[pick]=k;k--;
+    }
+    var arr=[],sum=0,offOnly=0;
+    for(i=0;i<N;i++){
+      var rr2=Math.floor(i/n),cc2=i%n,inD=[],outD=[];
+      for(d=0;d<8;d++){var a2=rr2+DR[d],b2=cc2+DC[d];
+        if(!inB(n,a2,b2))outD.push(d);else if(pos[a2*n+b2]>pos[i])inD.push(d)}
+      shuffle(r,inD);shuffle(r,outD);
+      var want=1+ri(r,3);if(r()<0.25&&want<3)want++;
+      var mask=0,cnt=0;
+      for(var j=0;j<inD.length&&cnt<want;j++){mask|=1<<inD[j];cnt++}
+      // 盘外方向少量使用，避免满盘都是朝外的箭头
+      for(j=0;j<outD.length&&cnt<want&&(cnt===0||r()<0.3);j++){mask|=1<<outD[j];cnt++}
+      if(!mask){mask=null;break}
+      if(!inD.length)offOnly++;
+      arr.push(mask);sum+=cnt;
+    }
+    if(!mask)continue;
+    // 补箭：让开局没人指的格子尽量被某个更早消除的邻居指着（每格仍最多 3 支箭）
+    var cand=[];for(i=0;i<N;i++)cand.push(i);shuffle(r,cand);
+    for(var q=0;q<cand.length;q++){var jj=cand[q],jr=Math.floor(jj/n),jc=jj%n,hit=false,opts=[];
+      for(d=0;d<8;d++){var sr=jr-DR[d],sc=jc-DC[d];if(!inB(n,sr,sc))continue;var si=sr*n+sc;
+        if(arr[si]&(1<<d)){hit=true;break}
+        if(pos[si]<pos[jj]&&bits(arr[si])<3)opts.push([si,d])}
+      if(!hit&&opts.length&&r()<0.85){var o=opts[ri(r,opts.length)];arr[o[0]]|=1<<o[1]}}
+    var P={tier:tier,seed:seed,n:n,arr:arr,order:pos};
+    // 开局可消的格子不要太多，否则太简单
+    var fr=freeCells(P,emptyGone(N)).length;
+    if(fr>Math.max(3,N*0.12)&&att<40)continue;
+    return P;
+  }
+  return null;
+}
+function bits(m){var c=0;while(m){c+=m&1;m>>=1}return c}
+function emptyGone(N){var g=[];for(var i=0;i<N;i++)g.push(false);return g}
+// 箭头 d 从格子 i 出发，指向的第一个尚存格（-1 表示射出盘面）
+function target(P,gone,i,d){var n=P.n,rr=Math.floor(i/n)+DR[d],cc=i%n+DC[d];
+  while(inB(n,rr,cc)){var j=rr*n+cc;if(!gone[j])return j;rr+=DR[d];cc+=DC[d]}return -1}
+// 返回每格被哪些 [格,方向] 指着
+function pointers(P,gone){var N=P.n*P.n,res=[],i,d;for(i=0;i<N;i++)res.push([]);
+  for(i=0;i<N;i++){if(gone[i])continue;for(d=0;d<8;d++)if(P.arr[i]&(1<<d)){var t=target(P,gone,i,d);if(t>=0)res[t].push([i,d])}}
+  return res}
+function freeCells(P,gone){var pt=pointers(P,gone),f=[];for(var i=0;i<pt.length;i++)if(!gone[i]&&!pt[i].length)f.push(i);return f}
+// 贪心求一个完整消除顺序（对无环盘面总能成功）
+function solveOrder(P,gone){var g=gone.slice(),ord=[],N=P.n*P.n,left=0,i;for(i=0;i<N;i++)if(!g[i])left++;
+  while(left>0){var f=freeCells(P,g);if(!f.length)return null;for(i=0;i<f.length;i++){g[f[i]]=true;ord.push(f[i]);left--}}
+  return ord}
+/*CORE-END*/
+
+var $=function(id){return document.getElementById(id)};
+var KEY='jianzhen-v1',P=null,S=null,cells=[],flashT=null;
+var LET='ABCDEFGHIJKLMN';
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function newSeed(){return 1+Math.floor(Math.random()*99999)}
+function codeOf(){return 'J'+P.tier+'-'+P.seed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function msg(t,c){var m=$('j-msg');m.textContent=t||'';m.className='msg'+(c?' '+c:'')}
+function goneArr(){var g=emptyGone(P.n*P.n);for(var i=0;i<S.rm.length;i++)g[S.rm[i]]=true;return g}
+function cname(i){return LET.charAt(i%P.n)+(Math.floor(i/P.n)+1)}
+function arrowSvg(mask){
+  var s='<svg viewBox="0 0 100 100" aria-hidden="true">';
+  for(var d=0;d<8;d++){if(!(mask&(1<<d)))continue;
+    var dx=DC[d],dy=DR[d],L=(dx&&dy)?30:34,ex=50+dx*L,ey=50+dy*L,ux=dx/Math.sqrt(dx*dx+dy*dy),uy=dy/Math.sqrt(dx*dx+dy*dy);
+    var bx=ex-ux*13,by=ey-uy*13,px=-uy*9,py=ux*9;
+    s+='<g class="ar" data-d="'+d+'"><line x1="50" y1="50" x2="'+(bx+ux*2).toFixed(1)+'" y2="'+(by+uy*2).toFixed(1)+'"/><polygon points="'+(ex+ux*3).toFixed(1)+','+(ey+uy*3).toFixed(1)+' '+(bx+px).toFixed(1)+','+(by+py).toFixed(1)+' '+(bx-px).toFixed(1)+','+(by-py).toFixed(1)+'"/></g>';
+  }
+  return s+'<circle class="dot" cx="50" cy="50" r="8"/></svg>';
+}
+function build(){
+  var b=$('j-board'),n=P.n,i;b.style.setProperty('--n',n);b.innerHTML='';cells=[];
+  var h='<span></span>';for(i=0;i<n;i++)h+='<span class="lb">'+LET.charAt(i)+'</span>';
+  b.insertAdjacentHTML('beforeend',h);
+  for(var rr=0;rr<n;rr++){
+    var lb=document.createElement('span');lb.className='lb';lb.textContent=rr+1;b.appendChild(lb);
+    for(var cc=0;cc<n;cc++){i=rr*n+cc;var bt=document.createElement('button');bt.type='button';bt.className='ac';bt.setAttribute('data-i',i);
+      bt.innerHTML=arrowSvg(P.arr[i])+'<span class="cnt"></span><span class="ord"></span>';b.appendChild(bt);cells.push(bt)}
+  }
+  $('j-code').textContent=codeOf();$('j-lvl').value=String(P.tier);
+}
+function render(){
+  var g=goneArr(),pt=pointers(P,g),left=0,showC=$('j-cnt').checked,ordMap={},i;
+  if(S.peek){var o=solveOrder(P,g);if(o)for(i=0;i<o.length;i++)ordMap[o[i]]=i+1}
+  for(i=0;i<cells.length;i++){
+    var c=cells[i],cl='ac';
+    if(g[i])cl+=' gone';else{left++;if(showC&&!pt[i].length)cl+=' free'}
+    if(S.hint===i&&!g[i])cl+=' hint';
+    c.className=cl;
+    var cn=c.childNodes[1];cn.textContent=(showC&&!g[i])?pt[i].length:'';cn.className='cnt'+(pt[i].length?'':' z');
+    c.childNodes[2].textContent=(!g[i]&&ordMap[i])?ordMap[i]:'';
+    c.setAttribute('aria-label',cname(i)+(g[i]?' 已消除':'，被 '+pt[i].length+' 支箭指着'));
+    if(g[i])c.setAttribute('disabled','');else c.removeAttribute('disabled');
+  }
+  $('j-left').textContent=left;$('j-pen').textContent=S.pen+'s';$('j-hints').textContent=S.hints;
+  $('j-time').textContent=fmt(S.t+S.pen);
+  return left===0;
+}
+function clearFlash(){if(flashT){clearTimeout(flashT);flashT=null}
+  for(var i=0;i<cells.length;i++){var hs=cells[i].querySelectorAll('.ar.hot');for(var k=0;k<hs.length;k++)hs[k].setAttribute('class','ar');cells[i].className=cells[i].className.replace(/ (bad|ptr)/g,'')}}
+function tap(i){
+  if(!P||S.done)return;
+  var g=goneArr();if(g[i])return;
+  clearFlash();
+  var pt=pointers(P,g)[i];
+  if(pt.length){
+    S.pen+=5;render();
+    cells[i].className+=' bad';
+    var who=[];
+    for(var k=0;k<pt.length;k++){var c=cells[pt[k][0]];if(c.className.indexOf(' ptr')<0)c.className+=' ptr';
+      var a=c.querySelector('.ar[data-d="'+pt[k][1]+'"]');if(a)a.setAttribute('class','ar hot');who.push(cname(pt[k][0]))}
+    msg(cname(i)+' 还被 '+who.join('、')+' 指着，不能消。罚时 +5 秒。','warn');
+    flashT=setTimeout(clearFlash,1600);save();return;
+  }
+  S.rm.push(i);if(S.hint===i)S.hint=-1;msg('');
+  var win=render();
+  if(win){S.done=true;msg('完成！全部消除，用时 '+fmt(S.t+S.pen)+'（含罚时 '+S.pen+' 秒），提示 '+S.hints+' 次'+(S.peekUsed?'，看过答案':'')+'。','win')}
+  save();
+}
+function load(tier,seed,state){
+  var p=generate(tier,seed);
+  if(!p){msg('这个题号生成失败，请换一个。','warn');return false}
+  P=p;S=state||{tier:tier,seed:seed,rm:[],t:0,pen:0,hints:0,done:false,hint:-1,peek:false,peekUsed:false};S.tier=tier;S.seed=seed;
+  if(typeof S.hint!=='number')S.hint=-1;
+  build();clearFlash();var win=render();
+  if(S.done&&win)msg('这道题已经完成了，用时 '+fmt(S.t+S.pen)+'。点「新题」换一道。','win');else{S.done=false;msg('')}
+  try{if(history.replaceState)history.replaceState(null,'','#'+codeOf())}catch(e){}
+  save();return true;
+}
+$('j-board').addEventListener('click',function(ev){var t=ev.target;while(t&&t!==this&&!t.getAttribute('data-i'))t=t.parentNode;if(t&&t!==this)tap(+t.getAttribute('data-i'))});
+$('j-new').addEventListener('click',function(){load(+$('j-lvl').value,newSeed())});
+$('j-lvl').addEventListener('change',function(){load(+$('j-lvl').value,newSeed())});
+$('j-cnt').addEventListener('change',function(){render()});
+$('j-hint').addEventListener('click',function(){
+  if(S.done)return;var f=freeCells(P,goneArr());if(!f.length)return;
+  if(S.hint>=0&&f.indexOf(S.hint)>=0){msg('提示：消掉绿色高亮的 '+cname(S.hint)+'。');return}
+  S.hint=f[Math.floor(Math.random()*f.length)];S.hints++;render();save();
+  msg('提示：'+cname(S.hint)+' 现在没有箭头指着，可以消。（当前共有 '+f.length+' 个可消的格子）');
+});
+$('j-undo').addEventListener('click',function(){if(!S.rm.length){msg('没有可以撤销的操作。');return}S.rm.pop();S.done=false;clearFlash();msg('已撤销一步（罚时不退）。');render();save()});
+$('j-reset').addEventListener('click',function(){S.rm=[];S.done=false;S.hint=-1;clearFlash();msg('已回到开局状态（计时继续）。');render();save()});
+$('j-ans').addEventListener('click',function(){
+  S.peek=!S.peek;if(S.peek)S.peekUsed=true;render();save();
+  msg(S.peek?'格子左下角的橙色数字是一种可行的消除顺序（按数字从小到大点）。再点一次隐藏。':'已隐藏答案。');
+});
+$('j-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail();
+  }catch(e){fail()}
+});
+function parseCode(s){var m=String(s||'').replace(/\s+/g,'').replace(/^#/,'').toUpperCase().match(/^J([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var m=parseCode($('code-in').value),out=$('code-msg');
+  if(!m){out.textContent='题号格式不对，应类似 J2-48213。';return}
+  if(load(m[0],m[1]))out.textContent='已载入 '+codeOf();
+});
+function tick(){
+  if(!S||S.done||document.hidden)return;
+  S.t++;$('j-time').textContent=fmt(S.t+S.pen);
+  if(S.t%5===0)save();
+}
+function selftest(){
+  var out=[],t0=Date.now(),fails=0,tot=0,maxMs=0;
+  for(var tier=1;tier<=3;tier++){var freeSum=0;
+    for(var s=1;s<=40;s++){var a=Date.now(),p=generate(tier,s*977%99999+1),ms=Date.now()-a;if(ms>maxMs)maxMs=ms;tot++;
+      if(!p){fails++;out.push('生成失败 '+tier+'-'+s);continue}
+      var N=p.n*p.n,ok=true,i;
+      for(i=0;i<N;i++){var c=0;for(var d=0;d<8;d++)if(p.arr[i]&(1<<d))c++;if(c<1||c>3)ok=false}
+      freeSum+=freeCells(p,emptyGone(N)).length;
+      // 用"随机挑可消格"的方式玩完，验证永不卡死
+      var g=emptyGone(N),left=N,rr=rng(s);
+      while(left>0){var f=freeCells(p,g);if(!f.length){ok=false;break}g[f[Math.floor(rr()*f.length)]]=true;left--}
+      if(!ok){fails++;out.push('卡死 '+tier+'-'+s)}
+    }
+    out.push('难度'+tier+' 平均开局可消格 '+(freeSum/40).toFixed(1));
+  }
+  // UI 胜利判定
+  load(2,4242);var o=solveOrder(P,goneArr());S.t=0;S.pen=0;
+  tap(o[o.length-1]===o[0]?o[1]:o[o.length-1]);
+  var penOk=S.pen===5;
+  for(var k=0;k<o.length;k++)tap(o[k]);
+  out.push('UI 罚时 '+(penOk?'OK':'FAIL')+'，胜利判定 '+(S.done&&$('j-msg').className.indexOf('win')>=0?'OK':'FAIL'));
+  out.push('共 '+tot+' 题，失败 '+fails+'，单题最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
+  var el=$('selftest');el.style.display='block';el.textContent=out.join('\n');
+  try{localStorage.removeItem(KEY)}catch(e){}
+}
+var saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){saved=null}
+var okSaved=saved&&TIERS[saved.tier]&&saved.seed>=1&&Object.prototype.toString.call(saved.rm)==='[object Array]';
+if(okSaved){var NN=TIERS[saved.tier].n*TIERS[saved.tier].n;for(var i=0;i<saved.rm.length;i++){var v=saved.rm[i];if(typeof v!=='number'||v<0||v>=NN||v!==Math.floor(v)){okSaved=false;break}}}
+var hc=parseCode(location.hash);
+if(location.search.indexOf('selftest')>=0)selftest();
+else if(hc&&!(okSaved&&saved.tier===hc[0]&&saved.seed===hc[1]))load(hc[0],hc[1]);
+else if(okSaved){saved.t=+saved.t||0;saved.pen=+saved.pen||0;saved.hints=+saved.hints||0;saved.done=!!saved.done;load(saved.tier,saved.seed,saved)}
+else load(2,newSeed());
+setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>

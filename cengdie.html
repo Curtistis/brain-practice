@@ -134,7 +134,7 @@ svg.disc{width:100%;height:auto;display:block}
         <label><input type="checkbox" id="c-diff"> 标出和目标不一样的地方</label>
         <span>红框 = 多出来的黑，红底 = 还缺的黑</span>
       </div>
-      <p class="ttl">基础图形 <small>点一块放到圆盘上，再在圆盘上拖动它；虚线框是当前选中的图形；同一题的图形按同一比例显示</small></p>
+      <p class="ttl">基础图形 <small>按住一块直接拖到圆盘上（或点一下放到圆盘中间），再在圆盘上拖动；虚线框是当前选中的图形；同一题的图形按同一比例显示</small></p>
       <div id="c-tray" class="tray" aria-label="还没放上去的基础图形"></div>
     </div>
     <aside class="side">
@@ -308,22 +308,32 @@ function buildTabs(){
     drawDisc(b.getElementsByTagName('svg')[0],RD.qs[k].target,null,false);
   })(k);
 }
+function workLayer(){ // 圆盘图形画在 g 里；顶层透明矩形接收触摸，拖动中不会被删掉（iOS 删掉触摸目标后收不到 touchmove）
+  var w=$('c-work'),L=$('c-layer');
+  if(!L){L=el('g',{id:'c-layer'});w.appendChild(L);w.appendChild(el('rect',{x:-.3,y:-.3,width:8.6,height:8.6,fill:'#fff','fill-opacity':0}))}
+  return L;
+}
 function curMask(){var acc=empty();for(var j=0;j<S.order.length;j++){var i=S.order[j];xorInto(acc,mask(placed(Q.shapes[i],S.pl[i])))}return acc}
 function render(){
-  var acc=curMask(),diff=$('c-diff').checked,w=$('c-work');
+  var acc=curMask(),diff=$('c-diff').checked,w=$('c-work'),L=workLayer();
   drawDisc($('c-target'),Q.target,null,false);
-  drawDisc(w,acc,Q.target,diff);
-  if(S.ghost>=0){var gi=S.ghost;w.appendChild(el('polygon',{'class':'ghost',points:ptsStr(placed(Q.shapes[gi],Q.sol[gi]))}))}
-  if(sel>=0&&S.pl[sel])w.appendChild(el('polygon',{'class':'selo',points:ptsStr(placed(Q.shapes[sel],S.pl[sel]))}));
+  drawDisc(L,acc,Q.target,diff);
+  if(S.ghost>=0){var gi=S.ghost;L.appendChild(el('polygon',{'class':'ghost',points:ptsStr(placed(Q.shapes[gi],Q.sol[gi]))}))}
+  if(sel>=0&&S.pl[sel])L.appendChild(el('polygon',{'class':'selo',points:ptsStr(placed(Q.shapes[sel],S.pl[sel]))}));
   w.setAttribute('class','disc'+(eq(acc,Q.target)&&S.order.length===Q.shapes.length?' ok':''));
   // 下方托盘
+  if(trayDrag)return finishStats();
   var tray=$('c-tray');tray.innerHTML='';var MX=3;for(var q=0;q<Q.shapes.length;q++){var zq=size(Q.shapes[q][0]);MX=Math.max(MX,zq[0],zq[1])}
   for(var i=0;i<Q.shapes.length;i++)if(!S.pl[i])(function(i){
     var b=document.createElement('button');b.setAttribute('aria-label','把第 '+(i+1)+' 块放到圆盘上');
     var P=Q.shapes[i][0],sz=size(P),m=MX;
     var s=el('svg',{viewBox:(-(m-sz[0])/2-.4)+' '+(-(m-sz[1])/2-.4)+' '+(m+.8)+' '+(m+.8)});s.appendChild(el('polygon',{'class':'pc',points:ptsStr(P)}));
-    b.appendChild(s);b.onclick=function(){putOn(i)};tray.appendChild(b);
+    b.appendChild(s);b.onclick=function(){if(skipClick){skipClick=false;return}putOn(i)};
+    b.addEventListener('mousedown',function(ev){startTray(i,ev)});b.addEventListener('touchstart',function(ev){startTray(i,ev)},{passive:true});tray.appendChild(b);
   })(i);
+  finishStats();
+}
+function finishStats(){
   var on=S.order.length;$('c-sel').textContent=on+'/'+Q.shapes.length;$('c-cnt').textContent='（已放 '+on+' 块）';
   var dis=sel<0||!S.pl[sel]||S.done,ids=['t-l','t-u','t-d','t-r','t-ccw','t-cw','t-back'];
   for(var k=0;k<ids.length;k++)$(ids[k]).disabled=dis;
@@ -367,7 +377,18 @@ function down(ev){
   if(ev.cancelable)ev.preventDefault();
   sel=i;toTop(i);drag={i:i,sx:pt[0],sy:pt[1],p:{r:S.pl[i].r,x:S.pl[i].x,y:S.pl[i].y}};render();
 }
+var trayDrag=null,skipClick=false;
+function startTray(i,ev){if(!S||S.done||drag)return;var e=ev.touches?ev.touches[0]:ev;trayDrag={i:i,x:e.clientX,y:e.clientY,moved:false};if(!ev.touches&&ev.cancelable)ev.preventDefault()}
+function onDisc(pt){var dx=pt[0]-R,dy=pt[1]-R;return dx*dx+dy*dy<=(R+.2)*(R+.2)}
 function move(ev){
+  if(trayDrag&&!drag){
+    var e=ev.touches?ev.touches[0]:ev;if(!e)return;
+    if(Math.abs(e.clientX-trayDrag.x)+Math.abs(e.clientY-trayDrag.y)>6)trayDrag.moved=true;
+    if(!trayDrag.moved)return;if(ev.cancelable)ev.preventDefault();
+    var pt0=svgPt(ev);if(!onDisc(pt0))return;
+    var i=trayDrag.i,sz=size(Q.shapes[i][0]),p=nearestSpot(i,0,Math.round(pt0[0]-sz[0]/2),Math.round(pt0[1]-sz[1]/2));if(!p)return;
+    S.pl[i]=p;toTop(i);sel=i;S.ghost=-1;drag={i:i,sx:pt0[0],sy:pt0[1],p:{r:p.r,x:p.x,y:p.y}};render();return;
+  }
   if(!drag)return;if(ev.cancelable)ev.preventDefault();
   var pt=svgPt(ev),nx=drag.p.x+Math.round(pt[0]-drag.sx),ny=drag.p.y+Math.round(pt[1]-drag.sy),cur=S.pl[drag.i];
   if(nx===cur.x&&ny===cur.y)return;
@@ -375,10 +396,10 @@ function move(ev){
   if(inside(placed(Q.shapes[drag.i],np))){S.pl[drag.i]=np;render()}
   else{var b=nearestSpot(drag.i,cur.r,nx,ny);if(b&&(b.x!==cur.x||b.y!==cur.y)){S.pl[drag.i]=b;render()}}
 }
-function up(){if(!drag)return;drag=null;check()}
+function up(){var td=trayDrag;trayDrag=null;if(td&&td.moved){skipClick=true;setTimeout(function(){skipClick=false},400);render()}if(!drag)return;drag=null;check()}
 var work=$('c-work');
 work.addEventListener('mousedown',down);document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
-work.addEventListener('touchstart',down,{passive:false});work.addEventListener('touchmove',move,{passive:false});work.addEventListener('touchend',up);work.addEventListener('touchcancel',up);
+work.addEventListener('touchstart',down,{passive:false});document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',up);document.addEventListener('touchcancel',up);
 $('t-l').onclick=function(){moveSel(-1,0)};$('t-r').onclick=function(){moveSel(1,0)};$('t-u').onclick=function(){moveSel(0,-1)};$('t-d').onclick=function(){moveSel(0,1)};
 $('t-cw').onclick=function(){rotSel(1)};$('t-ccw').onclick=function(){rotSel(-1)};
 $('t-back').onclick=function(){if(sel<0||S.done)return;S.pl[sel]=null;toTop(sel);sel=-1;render();check()};
@@ -443,6 +464,22 @@ function selftest(){
   fire('mousedown',px,py,w);fire('mousemove',px+sc*1.1,py,document);fire('mouseup',px+sc*1.1,py,document);
   var moved=S.pl[0].x!==x0;fire('mousedown',px+sc*1.1,py,w);fire('mousemove',px+sc*1.1-sc*1.1,py,document);fire('mouseup',px,py,document);
   out.push('UI 鼠标拖动 '+(moved?'OK（x '+x0+'→'+(x0+1)+'，再拖回 '+S.pl[0].x+'）':'FAIL'));if(!moved)fail++;
+  // 从托盘按住拖到圆盘（鼠标）
+  loadRound(556,1);rc=w.getBoundingClientRect();var tb=$('c-tray').getElementsByTagName('button')[0],tr=tb.getBoundingClientRect(),dcx=rc.left+rc.width/2,dcy=rc.top+rc.height/2;
+  fire('mousedown',tr.left+20,tr.top+20,tb);fire('mousemove',tr.left+40,tr.top+40,document);fire('mousemove',dcx,dcy,document);fire('mousemove',dcx+sc*2.2,dcy,document);fire('mouseup',dcx+sc*2.2,dcy,document);
+  var okT=!!S.pl[0]&&$('c-tray').getElementsByTagName('button').length===Q.shapes.length-1;out.push('UI 托盘拖到圆盘（鼠标） '+(okT?'OK 位置 '+S.pl[0].x+','+S.pl[0].y:'FAIL'));if(!okT)fail++;
+  // 触摸：从托盘拖上去，再在圆盘上拖动
+  if(typeof Touch==='function'){try{
+    function tfire(tp,x,y,tg){var t=new Touch({identifier:1,target:tg,clientX:x,clientY:y});var e=new TouchEvent(tp,{bubbles:true,cancelable:true,touches:tp==='touchend'?[]:[t],targetTouches:tp==='touchend'?[]:[t],changedTouches:[t]});tg.dispatchEvent(e)}
+    loadRound(557,1);rc=w.getBoundingClientRect();dcx=rc.left+rc.width/2;dcy=rc.top+rc.height/2;tb=$('c-tray').getElementsByTagName('button')[0];tr=tb.getBoundingClientRect();
+    tfire('touchstart',tr.left+20,tr.top+20,tb);tfire('touchmove',tr.left+40,tr.top+40,tb);tfire('touchmove',dcx,dcy,tb);tfire('touchmove',dcx-sc*1.1,dcy,tb);tfire('touchend',dcx-sc*1.1,dcy,tb);
+    var okA=!!S.pl[0];var bx=okA?S.pl[0].x:-1;
+    // 在圆盘上拖：触摸目标是顶层透明层，拖动中重画也不会丢事件
+    var P1=placed(Q.shapes[0],S.pl[0]),c1=null;for(tt=0;tt<NT&&!c1;tt++)if(inPoly(CEN[tt][0],CEN[tt][1],P1))c1=CEN[tt];
+    var hx=rc.left+(c1[0]+.3)*sc,hy=rc.top+(c1[1]+.3)*sc,top=document.elementFromPoint(hx,hy)||w;
+    tfire('touchstart',hx,hy,top);tfire('touchmove',hx+sc*.6,hy,top);tfire('touchmove',hx+sc*1.1,hy,top);tfire('touchend',hx+sc*1.1,hy,top);
+    var okB=okA&&S.pl[0].x===bx+1;out.push('UI 触摸：托盘拖上去 '+(okA?'OK':'FAIL')+'，圆盘上拖动 '+(okB?'OK（x '+bx+'→'+S.pl[0].x+'）':'FAIL'));if(!okA||!okB)fail++;
+  }catch(err){out.push('触摸测试无法运行：'+err.message)}}else out.push('此浏览器无 Touch 构造函数，跳过触摸测试');
   var pre=$('selftest');pre.style.display='block';pre.textContent=out.join('\n');
   document.title=(fail?'SELFTEST FAIL':'SELFTEST OK')+' · '+document.title;
 }

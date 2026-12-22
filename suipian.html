@@ -160,9 +160,9 @@ footer p{margin:0 0 6px;max-width:80ch}
 <script>
 (function(){'use strict';
 // 节目：10 面墙，每面 25 列 × 10 行（列 1–25，行 A–J），目标图形藏在其中一面墙上
-var TIERS={1:{NW:1,S:4.4,rot:false},2:{NW:10,S:4,rot:false},3:{NW:10,S:4,rot:true}};
-var WW=25,WH=10,NX=34,NY=14,OFF=.8;
-var COLORS=['#e02b2b','#f4602c','#f5df1f','#1f8a3b','#1f5fe0','#4a2a9e','#5c5d68','#a24a26'];
+var TIERS={1:{NW:1,S:7,rot:false},2:{NW:10,S:6.5,rot:false},3:{NW:10,S:6.5,rot:true}};
+var WW=25,WH=10,NX=22,NY=9,OFF=.8;
+var COLORS=['#d9392b','#3a3fe3','#8a92db','#2e9a5a','#e6da38','#a8462f'];
 var PEN=10,HINTPEN=15;
 function star(n,ro,rin){var p=[];for(var i=0;i<2*n;i++){var a=-Math.PI/2+i*Math.PI/n,r=i%2?rin:ro;p.push([5+r*Math.cos(a),5+r*Math.sin(a)])}return p}
 var SHAPES=[
@@ -201,7 +201,7 @@ function makeWall(seed){
   var pcs=[],byCell=[];
   for(j=0;j<NY;j++)for(i=0;i<NX;i++){
     var a=vi(i,j),b=vi(i+1,j),c=vi(i+1,j+1),d=vi(i,j+1),list=[];
-    if(r()<.3&&convex([V[a],V[b],V[c],V[d]]))list.push([a,b,c,d]);
+    if(r()<.55&&convex([V[a],V[b],V[c],V[d]]))list.push([a,b,c,d]);
     else{var useAC=r()<.5;if(!diagOK(V[a],V[c],V[b],V[d]))useAC=false;else if(!diagOK(V[b],V[d],V[a],V[c]))useAC=true;
       if(useAC){list.push([a,b,c]);list.push([a,c,d])}else{list.push([a,b,d]);list.push([b,c,d])}}
     var ids=[];for(var q=0;q<list.length;q++){var pts=[];for(var t=0;t<list[q].length;t++)pts.push(V[list[q][t]]);ids.push(pcs.length);pcs.push({v:list[q],p:pts})}
@@ -211,51 +211,67 @@ function makeWall(seed){
   var edge={},nb=[];for(i=0;i<pcs.length;i++)nb.push([]);
   for(i=0;i<pcs.length;i++){var vv=pcs[i].v;for(var e=0;e<vv.length;e++){var u=vv[e],w=vv[(e+1)%vv.length],key=u<w?u+'_'+w:w+'_'+u;if(edge[key]!==undefined){nb[i].push(edge[key]);nb[edge[key]].push(i)}else edge[key]=i}}
   var col=[];for(i=0;i<pcs.length;i++)col.push(ri(r,COLORS.length));
-  return {pcs:pcs,byCell:byCell,nb:nb,col:col,mode:null,P:null,ccol:null};
+  return {pcs:pcs,byCell:byCell,nb:nb,col:col,mode:null,own:null,Ps:[],ccol:null};
 }
-function placeTarget(Wl,T,r){
-  for(var att=0;att<60;att++){
-    var sh=SHAPES[ri(r,SHAPES.length)],k=T.rot?ri(r,4):0,p=sh.p,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,i;
-    for(i=0;i<p.length;i++){x0=Math.min(x0,p[i][0]);x1=Math.max(x1,p[i][0]);y0=Math.min(y0,p[i][1]);y1=Math.max(y1,p[i][1])}
-    var sc=T.S*(.92+r()*.16)/Math.max(x1-x0,y1-y0),lcx=(x0+x1)/2,lcy=(y0+y1)/2,hx=(x1-x0)*sc/2,hy=(y1-y0)*sc/2;
-    if(k%2){var t=hx;hx=hy;hy=t}
-    var cx=hx+.4+r()*(WW-2*hx-.8),cy=hy+.4+r()*(WH-2*hy-.8),th=k*Math.PI/2,co=Math.round(Math.cos(th)),si=Math.round(Math.sin(th)),P=[];
-    for(i=0;i<p.length;i++){var u=(p[i][0]-lcx)*sc,v=(p[i][1]-lcy)*sc;P.push([cx+u*co-v*si,cy+u*si+v*co])}
-    var mode=[],ans=[];
-    for(i=0;i<Wl.pcs.length;i++){var f=area(clipByConvex(P,Wl.pcs[i].p))/area(Wl.pcs[i].p),m=f<.15?0:f>.85?2:1;mode.push(m);if(m===2)ans.push(i+'');else if(m===1)ans.push(i+'+')}
-    if(ans.length<8)continue;
-    Wl.mode=mode;Wl.P=P;
-    // 碎片颜色：切开的两半不同色；图形里的碎片和图形外紧挨着的碎片不同色，保证轮廓看得出来
-    var cc={};for(i=0;i<Wl.pcs.length;i++){if(mode[i]===1){var c1=Wl.col[i],c2=(c1+1+ri(r,7))%8;cc[i+'+']=c1;cc[i+'-']=c2}else cc[i+'']=Wl.col[i]}
-    function items(j){return mode[j]===1?[j+'-',j+'+']:[j+'']}
-    function isIn(id){return id.charAt(id.length-1)==='+'||(id.charAt(id.length-1)!=='-'&&mode[parseInt(id,10)]===2)}
-    for(i=0;i<ans.length;i++){var id=ans[i],pi=parseInt(id,10),ban={},nbs=Wl.nb[pi].slice(),q,z;
-      if(mode[pi]===1)ban[cc[pi+'-']]=1;
-      for(q=0;q<nbs.length;q++){var its=items(nbs[q]);for(z=0;z<its.length;z++)if(!isIn(its[z]))ban[cc[its[z]]]=1}
-      if(ban[cc[id]]){var ok=[];for(z=0;z<8;z++)if(!ban[z])ok.push(z);if(ok.length)cc[id]=ok[ri(r,ok.length)]}
-      if(mode[pi]===1&&cc[id]===cc[pi+'-'])cc[pi+'-']=(cc[id]+1)%8;
-    }
-    Wl.ccol=cc;
-    return {name:sh.n,k:k,ans:ans};
-  }
-  return null;
+// 把一个剪影放到墙上：返回墙坐标多边形
+function shapePoly(sh,k,size,cx,cy){
+  var p=sh.p,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,i;
+  for(i=0;i<p.length;i++){x0=Math.min(x0,p[i][0]);x1=Math.max(x1,p[i][0]);y0=Math.min(y0,p[i][1]);y1=Math.max(y1,p[i][1])}
+  var sc=size/Math.max(x1-x0,y1-y0),lcx=(x0+x1)/2,lcy=(y0+y1)/2,co=Math.round(Math.cos(k*Math.PI/2)),si=Math.round(Math.sin(k*Math.PI/2)),P=[];
+  for(i=0;i<p.length;i++){var u=(p[i][0]-lcx)*sc,v=(p[i][1]-lcy)*sc;P.push([cx+u*co-v*si,cy+u*si+v*co])}
+  var hx=(x1-x0)*sc/2,hy=(y1-y0)*sc/2;if(k%2){var t=hx;hx=hy;hy=t}
+  return {P:P,hx:hx,hy:hy};
 }
+function shapeHalf(sh,k,size){var o=shapePoly(sh,k,size,0,0);return [o.hx,o.hy]}
+// 在墙上放若干剪影（第 0 个是目标）。每块碎片最多属于一个剪影：整块在里面、被切开、或在外面
+function placeShapes(Wl,list,r){
+  var boxes=[],Ps=[],i,n;
+  for(n=0;n<list.length;n++){var L=list[n],h=shapeHalf(L.sh,L.k,L.size),ok=false;
+    for(var tr=0;tr<40&&!ok;tr++){var cx=h[0]+.4+r()*(WW-2*h[0]-.8),cy=h[1]+.4+r()*(WH-2*h[1]-.8);ok=true;
+      for(i=0;i<boxes.length;i++){var b=boxes[i];if(Math.abs(cx-b[0])<h[0]+b[2]+1.4&&Math.abs(cy-b[1])<h[1]+b[3]+1.4){ok=false;break}}
+      if(ok){boxes.push([cx,cy,h[0],h[1]]);Ps.push(shapePoly(L.sh,L.k,L.size,cx,cy).P)}}
+    if(!ok){if(n===0)return false;break}}
+  var mode=[],own=[];for(i=0;i<Wl.pcs.length;i++){mode.push(0);own.push(-1)}
+  for(n=0;n<Ps.length;n++)for(i=0;i<Wl.pcs.length;i++){if(mode[i])continue;var f=area(clipByConvex(Ps[n],Wl.pcs[i].p))/area(Wl.pcs[i].p),m=f<.15?0:f>.85?2:1;if(m){mode[i]=m;own[i]=n}}
+  Wl.mode=mode;Wl.own=own;Wl.Ps=Ps;
+  // 颜色：切开的两半不同色；剪影里的碎片和剪影外紧挨着的碎片不同色，保证轮廓看得出来
+  var NC=COLORS.length,cc={};for(i=0;i<Wl.pcs.length;i++){if(mode[i]===1){var c1=Wl.col[i];cc[i+'+']=c1;cc[i+'-']=(c1+1+ri(r,NC-1))%NC}else cc[i+'']=Wl.col[i]}
+  function items(j){return mode[j]===1?[j+'-',j+'+']:[j+'']}
+  function inOf(id){var j=parseInt(id,10),e=id.charAt(id.length-1);if(e==='+')return own[j];if(e==='-')return -1;return mode[j]===2?own[j]:-1}
+  for(i=0;i<Wl.pcs.length;i++){var its=items(i);for(var z0=0;z0<its.length;z0++){var id=its[z0],me=inOf(id);if(me<0)continue;
+    var ban={},nbs=Wl.nb[i],q,z;if(mode[i]===1)ban[cc[i+'-']]=1;
+    for(q=0;q<nbs.length;q++){var it2=items(nbs[q]);for(z=0;z<it2.length;z++)if(inOf(it2[z])!==me)ban[cc[it2[z]]]=1}
+    if(ban[cc[id]]){var okc=[];for(z=0;z<NC;z++)if(!ban[z])okc.push(z);if(okc.length)cc[id]=okc[ri(r,okc.length)]}
+    if(mode[i]===1&&cc[id]===cc[i+'-'])cc[i+'-']=(cc[id]+1)%NC}}
+  Wl.ccol=cc;return true;
+}
+function ansOf(Wl){var a=[];for(var i=0;i<Wl.pcs.length;i++)if(Wl.own[i]===0){if(Wl.mode[i]===2)a.push(i+'');else a.push(i+'+')}return a}
+function pickOthers(r,T,avoid,n){var out=[],used={};used[avoid]=1;
+  for(var t=0;t<50&&out.length<n;t++){var j=ri(r,SHAPES.length);if(used[j])continue;used[j]=1;out.push({sh:SHAPES[j],k:T.rot?ri(r,4):0,size:T.S*(.85+r()*.3)})}return out}
 var wallMemo={};
-function wallOf(w){var key=G.tier+'-'+G.seed+'-'+w;if(!wallMemo[key]){var Wl=makeWall(G.seed*7919+w*104729+G.tier*31);
-  if(w===G.tw){Wl=G.tWall}else{var cc={};for(var i=0;i<Wl.pcs.length;i++)cc[i+'']=Wl.col[i];Wl.mode=[];for(i=0;i<Wl.pcs.length;i++)Wl.mode.push(0);Wl.ccol=cc}
-  wallMemo[key]=Wl}return wallMemo[key]}
+function wallOf(w){var key=G.tier+'-'+G.seed+'-'+w;if(!wallMemo[key]){
+  if(w===G.tw)wallMemo[key]=G.tWall;
+  else{var r=rng(G.seed*131+w*977+G.tier),Wl=makeWall(G.seed*7919+w*104729+G.tier*31),T=TIERS[G.tier];
+    // 别的墙上也有几个剪影（干扰项），不会是目标图形
+    var others=pickOthers(r,T,G.si,1+ri(r,2));others.unshift(pickOthers(r,T,G.si,1)[0]);
+    if(!placeShapes(Wl,others,r)){Wl.mode=[];Wl.own=[];for(var i=0;i<Wl.pcs.length;i++){Wl.mode.push(0);Wl.own.push(-1)}Wl.Ps=[];Wl.ccol={};for(i=0;i<Wl.pcs.length;i++)Wl.ccol[i+'']=Wl.col[i]}
+    wallMemo[key]=Wl}}
+  return wallMemo[key]}
 function generate(tier,seed){
   var T=TIERS[tier],r=rng(seed*53+tier*7919),tw=ri(r,T.NW);
-  for(var att=0;att<5;att++){
-    var Wl=makeWall(seed*7919+tw*104729+tier*31+att*7),t=placeTarget(Wl,T,r);
-    if(t)return {tier:tier,seed:seed,NW:T.NW,tw:tw,tWall:Wl,name:t.name,k:t.k,ans:t.ans,ansSet:(function(){var o={};for(var i=0;i<t.ans.length;i++)o[tw+':'+t.ans[i]]=1;return o})()};
+  for(var att=0;att<8;att++){
+    var si=ri(r,SHAPES.length),k=T.rot?ri(r,4):0,Wl=makeWall(seed*7919+tw*104729+tier*31+att*7);
+    var list=[{sh:SHAPES[si],k:k,size:T.S*(.92+r()*.16)}].concat(pickOthers(r,T,si,ri(r,2)));
+    if(!placeShapes(Wl,list,r))continue;var ans=ansOf(Wl);if(ans.length<8)continue;
+    var set={};for(var i=0;i<ans.length;i++)set[tw+':'+ans[i]]=1;
+    return {tier:tier,seed:seed,NW:T.NW,tw:tw,tWall:Wl,si:si,name:SHAPES[si].n,k:k,ans:ans,ansSet:set};
   }
   return null;
 }
 function fragAt(Wl,x,y){
   var ci=Math.floor(x/(WW/NX)),cj=Math.floor(y/(WH/NY));
   for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var ii=ci+di,jj=cj+dj;if(ii<0||jj<0||ii>=NX||jj>=NY)continue;var ids=Wl.byCell[jj*NX+ii];
-    for(var q=0;q<ids.length;q++){var n=ids[q];if(inPoly(x,y,Wl.pcs[n].p)){if(Wl.mode[n]!==1)return n+'';return n+(inPoly(x,y,Wl.P)?'+':'-')}}}
+    for(var q=0;q<ids.length;q++){var n=ids[q];if(inPoly(x,y,Wl.pcs[n].p)){if(Wl.mode[n]!==1)return n+'';return n+(inPoly(x,y,Wl.Ps[Wl.own[n]])?'+':'-')}}}
   return null;
 }
 // ---------- 绘制 ----------
@@ -267,23 +283,25 @@ function msg(t,cls){var m=$('u-msg');m.textContent=t;m.className='msg'+(cls?' '+
 function codeOf(){return 'U'+G.tier+'-'+G.seed}
 function polyPath(ctx,p){ctx.moveTo(p[0][0],p[0][1]);for(var i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath()}
 function paintFrags(ctx,Wl,styleOf,lw){
-  var i,c;
+  var i,c,n;
   function fillP(i,c){ctx.fillStyle=c;ctx.beginPath();polyPath(ctx,Wl.pcs[i].p);ctx.fill();if(lw){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.stroke()}}
   for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]!==1){c=styleOf(i+'');if(c)fillP(i,c)}
-  if(!Wl.P)return;
-  ctx.save();ctx.beginPath();polyPath(ctx,Wl.P);ctx.clip();
-  for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1){c=styleOf(i+'+');if(c)fillP(i,c)}
-  ctx.restore();
-  ctx.save();ctx.beginPath();ctx.rect(-1,-1,WW+2,WH+2);polyPath(ctx,Wl.P);ctx.clip('evenodd');
-  for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1){c=styleOf(i+'-');if(c)fillP(i,c)}
-  ctx.restore();
+  for(n=0;n<Wl.Ps.length;n++){
+    ctx.save();ctx.beginPath();polyPath(ctx,Wl.Ps[n]);ctx.clip();
+    for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1&&Wl.own[i]===n){c=styleOf(i+'+');if(c)fillP(i,c)}
+    ctx.restore();
+    ctx.save();ctx.beginPath();ctx.rect(-1,-1,WW+2,WH+2);polyPath(ctx,Wl.Ps[n]);ctx.clip('evenodd');
+    for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1&&Wl.own[i]===n){c=styleOf(i+'-');if(c)fillP(i,c)}
+    ctx.restore();
+  }
 }
 function strokeEdges(ctx,Wl,lw){
-  var i;ctx.strokeStyle='rgba(8,12,40,.6)';ctx.lineWidth=lw;ctx.lineJoin='round';
+  var i,n;ctx.strokeStyle='rgba(8,12,40,.6)';ctx.lineWidth=lw;ctx.lineJoin='round';
   ctx.beginPath();for(i=0;i<Wl.pcs.length;i++)polyPath(ctx,Wl.pcs[i].p);ctx.stroke();
-  if(!Wl.P)return;
-  ctx.save();ctx.beginPath();for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1)polyPath(ctx,Wl.pcs[i].p);ctx.clip();
-  ctx.beginPath();polyPath(ctx,Wl.P);ctx.stroke();ctx.restore();
+  for(n=0;n<Wl.Ps.length;n++){
+    ctx.save();ctx.beginPath();for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1&&Wl.own[i]===n)polyPath(ctx,Wl.pcs[i].p);ctx.clip();
+    ctx.beginPath();polyPath(ctx,Wl.Ps[n]);ctx.stroke();ctx.restore();
+  }
 }
 var wallCache=null;
 function drawWall(){
@@ -311,7 +329,7 @@ function drawTarget(){
   var cv=$('u-tgt'),ctx=cv.getContext('2d'),N=cv.width,Wl=G.tWall,i,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,N,N);
   function ext(p){for(var q=0;q<p.length;q++){x0=Math.min(x0,p[q][0]);x1=Math.max(x1,p[q][0]);y0=Math.min(y0,p[q][1]);y1=Math.max(y1,p[q][1])}}
-  for(i=0;i<Wl.pcs.length;i++){if(Wl.mode[i]===2)ext(Wl.pcs[i].p);else if(Wl.mode[i]===1){var c=clipByConvex(Wl.P,Wl.pcs[i].p);if(c.length)ext(c)}}
+  for(i=0;i<Wl.pcs.length;i++){if(Wl.own[i]!==0)continue;if(Wl.mode[i]===2)ext(Wl.pcs[i].p);else if(Wl.mode[i]===1){var c=clipByConvex(Wl.Ps[0],Wl.pcs[i].p);if(c.length)ext(c)}}
   var z=N*.84/Math.max(x1-x0,y1-y0);
   ctx.translate(N/2,N/2);ctx.scale(z,z);ctx.rotate(-G.k*Math.PI/2);ctx.translate(-(x0+x1)/2,-(y0+y1)/2);
   paintFrags(ctx,Wl,function(id){return G.ansSet[G.tw+':'+id]?'#fff':null},1.2/z);
@@ -384,13 +402,13 @@ function selftest(){
   var out=[],fail=0,maxMs=0,t0=Date.now(),cnt=0,minA=1e9,maxA=0,ratio=[9,0],shapes={},npc=0,sameEdge=0;
   for(var tier=1;tier<=3;tier++)for(var s=1;s<=20;s++){var a=Date.now(),g=generate(tier,s*101);maxMs=Math.max(maxMs,Date.now()-a);cnt++;
     if(!g){fail++;continue}shapes[g.name]=1;minA=Math.min(minA,g.ans.length);maxA=Math.max(maxA,g.ans.length);var Wl=g.tWall;npc=Wl.pcs.length;
-    var ar=0;for(var i=0;i<Wl.pcs.length;i++){if(Wl.mode[i]===2)ar+=area(Wl.pcs[i].p);else if(Wl.mode[i]===1)ar+=area(clipByConvex(Wl.P,Wl.pcs[i].p))}
-    var rr=ar/area(Wl.P);ratio[0]=Math.min(ratio[0],rr);ratio[1]=Math.max(ratio[1],rr);if(rr<.6||rr>1.5)fail++;
+    var ar=0;for(var i=0;i<Wl.pcs.length;i++){if(Wl.own[i]!==0)continue;if(Wl.mode[i]===2)ar+=area(Wl.pcs[i].p);else if(Wl.mode[i]===1)ar+=area(clipByConvex(Wl.Ps[0],Wl.pcs[i].p))}
+    var rr=ar/area(Wl.Ps[0]);ratio[0]=Math.min(ratio[0],rr);ratio[1]=Math.max(ratio[1],rr);if(rr<.6||rr>1.5)fail++;
     for(i=0;i<Wl.pcs.length;i++)if(Wl.mode[i]===1&&Wl.ccol[i+'+']===Wl.ccol[i+'-'])sameEdge++}
   if(sameEdge)fail++;
   out.push('共 '+cnt+' 题，失败 '+fail+'，每面墙 '+npc+' 块碎片，答案 '+minA+'–'+maxA+' 块，拼出面积/轮廓面积 '+ratio[0].toFixed(2)+'–'+ratio[1].toFixed(2)+'，切开两半同色 '+sameEdge+'，最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
   var nm=[];for(var k in shapes)nm.push(k);out.push('出现过的图形：'+nm.join('、'));
-  load(2,777);var other=(G.tw+1)%10;showWall(other);var Wo=wallOf(other),wp=pointIn(Wo,'5');clickAt(wp[0],wp[1]);submit();var pen=S.pen;clickAt(wp[0],wp[1]);
+  load(2,777);var other=(G.tw+1)%10;showWall(other);var Wo=wallOf(other),z5=0;while(Wo.mode[z5])z5++;var wp=pointIn(Wo,z5+'');clickAt(wp[0],wp[1]);submit();var pen=S.pen;clickAt(wp[0],wp[1]);
   showWall(G.tw);var bad=0;for(i=0;i<G.ans.length;i++){var p=pointIn(G.tWall,G.ans[i]);if(!p){bad++;continue}clickAt(p[0],p[1])}
   submit();var ok=S.done&&pen===PEN&&!bad;if(!ok)fail++;
   out.push('UI 其他墙选错罚时 '+(pen===PEN?'OK':'FAIL')+'，按答案点选过关 '+(ok?'OK':'FAIL')+(bad?'（'+bad+' 块找不到点）':'')+'：'+$('u-msg').textContent);

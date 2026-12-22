@@ -131,6 +131,7 @@ svg.disc{width:100%;height:auto;display:block}
         <button id="t-back" style="font-size:15px">放回</button>
       </div>
       <div class="legend">
+        <label><input type="checkbox" id="c-dots"> 显示点阵（节目里没有，练习时可打开）</label>
         <label><input type="checkbox" id="c-diff"> 标出和目标不一样的地方</label>
         <span>红框 = 多出来的黑，红底 = 还缺的黑</span>
       </div>
@@ -141,7 +142,7 @@ svg.disc{width:100%;height:auto;display:block}
       <h2>层叠消融</h2>
       <ol class="rules">
         <li>每道题给出一个<b>目标图形</b>和若干块<b>基础图形</b>（三角形、方块、平行四边形等）。</li>
-        <li>把<b>所有</b>基础图形都拖到圆盘上。图形会吸附到点阵上，不能超出圆盘。</li>
+        <li>把<b>所有</b>基础图形都拖到圆盘上。图形会自动吸附对齐（和节目一样圆盘上不显示点阵，可以在下方打开），不能超出圆盘。</li>
         <li>重叠的地方：被<b>奇数</b>块图形盖住显黑，被<b>偶数</b>块盖住消除变白。</li>
         <li>圆盘上的结果和目标图形完全一样就过关。2 分题、3 分题的图形可能要转 90° 的倍数才放得对。</li>
         <li>每轮有 1 分、2 分、3 分三道题（顶上三个小圆），点小圆切换，做出几道算几道。</li>
@@ -190,7 +191,7 @@ svg.disc{width:100%;height:auto;display:block}
 </main>
 <footer class="band">
   <p>每道题都是程序把基础图形随机摆在圆盘上叠出来的，保证有解；只要拼出目标就算对，摆法不必和答案相同。不用提示、不看答案过关，按 1/2/3 分计入得分。</p>
-  <p>节目规则没有完整公开，这里按节目画面改编：图形吸附在点阵上，只能按 90° 转动，边都是横、竖或 45° 斜线。</p>
+  <p>节目规则没有完整公开，这里按节目画面改编：图形吸附在隐藏的点阵上，只能按 90° 转动，边都是横、竖或 45° 斜线。</p>
 </footer>
 <script>
 (function(){'use strict';
@@ -265,10 +266,11 @@ var NS='http://www.w3.org/2000/svg';
 function el(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e}
 var DOTS=(function(){var d=[];for(var y=0;y<=G;y++)for(var x=0;x<=G;x++){var dx=x-R,dy=y-R;if(dx*dx+dy*dy<=R*R+1e-9)d.push([x,y])}return d})();
 function ptsStr(P){var s=[];for(var i=0;i<P.length;i++)s.push(P[i][0]+','+P[i][1]);return s.join(' ')}
+function showDots(){var c=$('c-dots');return !!(c&&c.checked)}
 function drawDisc(svg,b,target,diff){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   svg.appendChild(el('circle',{'class':'bg',cx:R,cy:R,r:R}));
-  for(var i=0;i<DOTS.length;i++)svg.appendChild(el('circle',{'class':'dot',cx:DOTS[i][0],cy:DOTS[i][1],r:.045}));
+  if(showDots())for(var i=0;i<DOTS.length;i++)svg.appendChild(el('circle',{'class':'dot',cx:DOTS[i][0],cy:DOTS[i][1],r:.045}));
   for(var t=0;t<NT;t++){
     var on=has(b,t);
     if(on)svg.appendChild(el('polygon',{'class':'ink',points:ptsStr(triPts(t))}));
@@ -408,6 +410,8 @@ document.addEventListener('keydown',function(e){
   var k=e.keyCode;if(k===37)moveSel(-1,0);else if(k===39)moveSel(1,0);else if(k===38)moveSel(0,-1);else if(k===40)moveSel(0,1);else if(k===82)rotSel(1);else return;e.preventDefault();
 });
 $('c-diff').onchange=function(){render()};
+$('c-dots').onchange=function(){var st=store();st.dots=$('c-dots').checked;save(st);buildTabs();render()};
+$('c-dots').checked=!!store().dots;
 $('c-new').onclick=function(){loadRound(1+Math.floor(Math.random()*99999),1)};
 $('c-reset').onclick=function(){ST[tier]=fresh(Q);switchTier(tier);msg('本题已重来。')};
 $('c-hint').onclick=function(){

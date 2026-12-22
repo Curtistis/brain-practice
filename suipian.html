@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="碎片寻踪">
+<title>碎片寻踪 · 脑力谜题练习场</title>
+<meta name="description" content="可以直接在浏览器里玩的碎片寻踪：在一大面彩色碎片墙上找出给定的方形碎片。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 碎片寻踪 */
+.ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%}
+.ttl small{font-weight:400;color:var(--mut);font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;width:100%}
+.frag{display:grid;justify-items:center;gap:6px}
+.frag canvas{width:160px;height:160px;border-radius:10px;box-shadow:0 0 0 3px var(--acc),0 6px 16px rgba(0,0,0,.25);display:block;background:#222}
+.frag figcaption{font-weight:700;font-size:14px;color:var(--ink)}
+.prog{display:flex;gap:6px;flex-wrap:wrap}
+.prog i{width:28px;height:28px;border-radius:8px;background:var(--cell);border:1px solid var(--line);display:grid;place-items:center;font:700 13px/1 system-ui,sans-serif;font-style:normal;color:var(--mut)}
+.prog i.on{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 2px rgba(255,79,58,.25)}
+.prog i.ok{background:var(--green);border-color:var(--green);color:#fff}
+.zoom{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.zoom button{min-height:40px;min-width:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.zoom button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.wallbox{width:100%;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;background:#0b1450;padding:6px}
+#u-wall{display:block;cursor:crosshair;border-radius:4px}
+@supports not (aspect-ratio:1/1){.row>*,.stat>*,.code>*,.top>*,.zoom>*,.prog>*{margin:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>碎片寻踪</h1>
+  <p>一大面彩色碎片墙，屏幕上给出其中一小块方形碎片。在墙上找到它原来的位置，点一下。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+<main class="band">
+  <section class="game" id="v-u">
+    <div class="stage">
+      <div class="top">
+        <figure class="frag" style="margin:0"><canvas id="u-frag" width="320" height="320" aria-label="要找的碎片"></canvas><figcaption id="u-fcap">要找的碎片</figcaption></figure>
+        <div style="display:grid;gap:10px">
+          <div class="prog" id="u-prog" aria-label="本轮进度"></div>
+          <div class="zoom">放大 <button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="3">3×</button></div>
+          <p class="hint" style="margin:0;max-width:34ch">放大后墙可以左右、上下滑动。点碎片中心附近就算找到。</p>
+        </div>
+      </div>
+      <div class="wallbox" id="u-box"><canvas id="u-wall" aria-label="碎片墙"></canvas></div>
+    </div>
+    <aside class="side">
+      <h2>碎片寻踪</h2>
+      <ol class="rules">
+        <li>左上角给出一块从墙上截下来的<b>方形碎片</b>（已放大显示）。</li>
+        <li>在大墙上找到它原来的位置，<b>点它的中心附近</b>。找对了墙上会框出来，接着出下一块。</li>
+        <li>点错罚时 <b>5 秒</b>，墙上会留一个红叉。</li>
+        <li>每轮 5 块，全部找到后显示总用时（含罚时）。困难难度的碎片可能被转过 90°、180° 或 270°。</li>
+      </ol>
+      <p class="hint">碎片的边不一定和墙上色块的边对齐，它就是墙上随便截下的一个正方形区域。</p>
+      <details class="tips"><summary>解题思路（点开查看）</summary>
+<h3>第 1 步：找"特征"，别看整体</h3>
+<p>先在碎片里挑一个最好认的东西：一个特别大的色块、一个细长的尖角、两个同色块相邻、或者少见的颜色组合（比如紫挨着黄）。只记住这一个特征去墙上找。</p>
+<h3>第 2 步：按颜色顺序记</h3>
+<p>把碎片一条边上的颜色顺序念出来，比如"左边从上到下：红、灰、黄"，在墙上找这个顺序。颜色序列比形状好记。</p>
+<h3>第 3 步：分区扫描</h3>
+<p>把墙在脑子里切成几块，一块一块扫，扫过的不回头。扫的时候只找第 1 步的特征，看到了再细对周围。</p>
+<h3>第 4 步：转过的碎片</h3>
+<p>困难难度先想清楚"碎片里的上方在墙上是哪个方向"：比如碎片里一个尖角朝右，转 90° 后它在墙上可能朝下。可以只记几个色块的相对位置（谁在谁的顺时针方向），这个关系转了也不变。</p>
+<h3>小技巧</h3>
+<ul><li>手机上先用 1× 看全局找可疑区域，再放大到 2×、3× 确认。</li>
+<li>"提示"会把范围缩小到墙上的一块区域，但要加 15 秒，也不计最好成绩。</li></ul>
+</details>
+      <div class="row">
+        <select id="u-lvl" aria-label="难度"><option value="1">简单：小墙、大碎片</option><option value="2" selected>标准：大墙、小碎片</option><option value="3">困难：碎片会旋转</option></select>
+        <button class="btn pri" id="u-new">新一轮</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="u-hint">提示</button>
+        <button class="btn" id="u-ans">看位置</button>
+        <button class="btn" id="u-copy">复制题号</button>
+      </div>
+      <p class="stat"><span>用时 <b id="u-time">0:00</b></span><span>罚时 <b id="u-pen">0</b> 秒</span><span>找到 <b id="u-got">0/5</b></span></p>
+      <p class="stat"><span>题号 <b id="u-code"></b></span><span>最好成绩 <b id="u-best">—</b></span></p>
+      <p id="u-msg" class="msg" role="status"></p>
+    </aside>
+  </section>
+  <form class="code" id="code-form">
+    <label for="code-in">按题号载入</label>
+    <input id="code-in" placeholder="例如 U2-48213" autocomplete="off" spellcheck="false">
+    <button class="btn pri" type="submit">载入</button>
+    <span id="code-msg" role="status"></span>
+  </form>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);border-radius:18px;padding:14px 18px;margin-top:18px;white-space:pre-wrap"></pre>
+</main>
+<footer class="band">
+  <p>碎片墙由程序随机生成（同一个题号的墙和碎片完全相同，可以和朋友比用时）。程序会检查每块碎片在墙上找不到第二处一样的位置。</p>
+  <p>按节目画面改编：节目的墙更大、碎片更多，这里一轮 5 块。</p>
+</footer>
+<script>
+(function(){'use strict';
+var TIERS={1:{c:24,r:12,f:4,rot:false},2:{c:40,r:20,f:3,rot:false},3:{c:44,r:22,f:3,rot:true}};
+var COLORS=['#e02b2b','#f4602c','#f5df1f','#1f8a3b','#1f5fe0','#4a2a9e','#5c5d68','#a24a26'];
+var NF=5,PEN=5,HINTPEN=15;
+function $(id){return document.getElementById(id)}
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ri(r,n){return Math.floor(r()*n)}
+// ---------- 生成墙：抖动网格 → 每格按随机对角线切两个三角形 → 上色（部分与邻居同色，合成大块） ----------
+function makeWall(T,r){
+  var C=T.c,R=T.r,P=[],i,j;
+  for(j=0;j<=R;j++){P.push([]);for(i=0;i<=C;i++){
+    var x=i,y=j;if(i>0&&i<C)x+=(r()-.5)*.8;if(j>0&&j<R)y+=(r()-.5)*.8;P[j].push([x,y])}}
+  var tris=[],cellTri=[];
+  for(j=0;j<R;j++)for(i=0;i<C;i++){
+    var a=P[j][i],b=P[j][i+1],c=P[j+1][i+1],d=P[j+1][i],k=tris.length;
+    if(r()<.5){tris.push({p:[a,b,c],i:i,j:j,h:0});tris.push({p:[a,c,d],i:i,j:j,h:1})}
+    else{tris.push({p:[a,b,d],i:i,j:j,h:0});tris.push({p:[b,c,d],i:i,j:j,h:1})}
+    cellTri.push([k,k+1]);
+  }
+  // 邻接：同格两个三角形 + 左右上下格（近似：共享边判断）
+  function key(p,q){var s1=p[0].toFixed(4)+','+p[1].toFixed(4),s2=q[0].toFixed(4)+','+q[1].toFixed(4);return s1<s2?s1+'|'+s2:s2+'|'+s1}
+  var edge={},nb=[];for(k=0;k<tris.length;k++)nb.push([]);
+  for(k=0;k<tris.length;k++){var t=tris[k].p;for(var e=0;e<3;e++){var kk=key(t[e],t[(e+1)%3]);if(edge[kk]!==undefined){nb[k].push(edge[kk]);nb[edge[kk]].push(k)}else edge[kk]=k}}
+  var col=[];for(k=0;k<tris.length;k++)col.push(-1);
+  for(k=0;k<tris.length;k++){
+    var used={},cand=[];for(e=0;e<nb[k].length;e++)if(col[nb[k][e]]>=0)used[col[nb[k][e]]]=1;
+    var same=[];for(e=0;e<nb[k].length;e++)if(col[nb[k][e]]>=0)same.push(col[nb[k][e]]);
+    if(same.length&&r()<.28){col[k]=same[ri(r,same.length)];continue}
+    for(var q=0;q<COLORS.length;q++)if(!used[q])cand.push(q);
+    col[k]=cand.length?cand[ri(r,cand.length)]:ri(r,COLORS.length);
+  }
+  for(k=0;k<tris.length;k++){tris[k].c=col[k];var p=tris[k].p;tris[k].x0=Math.min(p[0][0],p[1][0],p[2][0]);tris[k].x1=Math.max(p[0][0],p[1][0],p[2][0]);tris[k].y0=Math.min(p[0][1],p[1][1],p[2][1]);tris[k].y1=Math.max(p[0][1],p[1][1],p[2][1])}
+  return {C:C,R:R,tris:tris};
+}
+// 采样签名：碎片里 9×9 个点的颜色，用来检查有没有别处长得一样
+function colorAt(W,x,y){var i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=W.C||j>=W.R)return -1;
+  for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=W.C||jj>=W.R)continue;var base=(jj*W.C+ii)*2;
+    for(var h=0;h<2;h++){var t=W.tris[base+h];if(x<t.x0||x>t.x1||y<t.y0||y>t.y1)continue;if(inTri(x,y,t.p))return t.c}}
+  return -1}
+function inTri(x,y,p){var d1=(x-p[1][0])*(p[0][1]-p[1][1])-(p[0][0]-p[1][0])*(y-p[1][1]),d2=(x-p[2][0])*(p[1][1]-p[2][1])-(p[1][0]-p[2][0])*(y-p[2][1]),d3=(x-p[0][0])*(p[2][1]-p[0][1])-(p[2][0]-p[0][0])*(y-p[0][1]);var neg=d1<0||d2<0||d3<0,pos=d1>0||d2>0||d3>0;return !(neg&&pos)}
+function sig(W,cx,cy,F,k){var s=[],n=7;for(var b=0;b<n;b++)for(var a=0;a<n;a++){var u=(a+.5)/n-.5,v=(b+.5)/n-.5,w;for(w=0;w<k;w++){var t=u;u=-v;v=t}s.push(colorAt(W,cx+u*F,cy+v*F))}return s}
+function sim(a,b){var m=0;for(var i=0;i<a.length;i++)if(a[i]===b[i])m++;return m/a.length}
+function generate(tier,seed){
+  var T=TIERS[tier],r=rng(seed*31+tier*977),W=makeWall(T,r),F=T.f,frs=[];
+  for(var att=0;att<400&&frs.length<NF;att++){
+    var cx=F/2+.3+r()*(W.C-F-.6),cy=F/2+.3+r()*(W.R-F-.6);
+    cx=Math.round(cx*4)/4;cy=Math.round(cy*4)/4;
+    var far=true;for(var q=0;q<frs.length;q++)if(Math.abs(frs[q].x-cx)<F*1.2&&Math.abs(frs[q].y-cy)<F*1.2)far=false;
+    if(!far)continue;
+    // 唯一性：在全墙粗扫，没有别处（含旋转）与它高度相似
+    var me=sig(W,cx,cy,F,0),dup=false;
+    for(var y=F/2;y<=W.R-F/2&&!dup;y+=.5)for(var x=F/2;x<=W.C-F/2&&!dup;x+=.5){
+      if(Math.abs(x-cx)<F*.6&&Math.abs(y-cy)<F*.6)continue;
+      for(var k=0;k<(T.rot?4:1);k++)if(sim(me,sig(W,x,y,F,k))>.8){dup=true;break}}
+    if(dup)continue;
+    frs.push({x:cx,y:cy,k:T.rot?ri(r,4):0,found:false});
+  }
+  if(frs.length<NF)return null;
+  return {tier:tier,seed:seed,W:W,F:F,frs:frs};
+}
+// ---------- 绘制 ----------
+var G=null,S=null,zoom=1,timer=null,LS='suipian-v1';
+function store(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+function save(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function msg(t,cls){var m=$('u-msg');m.textContent=t;m.className='msg'+(cls?' '+cls:'')}
+function codeOf(){return 'U'+G.tier+'-'+G.seed}
+function paintTris(ctx,W,x0,y0,x1,y1){
+  for(var k=0;k<W.tris.length;k++){var t=W.tris[k];if(t.x1<x0||t.x0>x1||t.y1<y0||t.y0>y1)continue;
+    ctx.fillStyle=COLORS[t.c];ctx.strokeStyle=COLORS[t.c];ctx.beginPath();ctx.moveTo(t.p[0][0],t.p[0][1]);ctx.lineTo(t.p[1][0],t.p[1][1]);ctx.lineTo(t.p[2][0],t.p[2][1]);ctx.closePath();ctx.fill();ctx.stroke()}
+}
+var wallCache=null;
+function drawWall(){
+  var cv=$('u-wall'),box=$('u-box'),W=G.W,cssW=Math.max(200,(box.clientWidth-12))*zoom,cssH=cssW*W.R/W.C,dpr=Math.min(window.devicePixelRatio||1,2);
+  var pw=Math.min(Math.round(cssW*dpr),6000),ph=Math.round(pw*W.R/W.C);
+  cv.style.width=cssW+'px';cv.style.height=cssH+'px';
+  if(cv.width!==pw||cv.height!==ph||!wallCache||wallCache.key!==codeOf()+pw){
+    cv.width=pw;cv.height=ph;var ctx=cv.getContext('2d'),sc=pw/W.C;
+    ctx.setTransform(sc,0,0,sc,0,0);ctx.lineWidth=1.2/sc;ctx.lineJoin='round';paintTris(ctx,W,0,0,W.C,W.R);
+    wallCache={key:codeOf()+pw,img:ctx.getImageData(0,0,pw,ph)};
+  }else cv.getContext('2d').putImageData(wallCache.img,0,0);
+  var c2=cv.getContext('2d'),s2=pw/W.C;c2.setTransform(s2,0,0,s2,0,0);
+  for(var i=0;i<G.frs.length;i++){var f=G.frs[i];if(!f.found&&!S.reveal)continue;if(!f.found&&S.reveal&&i!==S.cur)continue;
+    c2.lineWidth=4/s2;c2.strokeStyle='#fff';c2.strokeRect(f.x-G.F/2,f.y-G.F/2,G.F,G.F);c2.lineWidth=2/s2;c2.strokeStyle=f.found?'#18a865':'#ff4f3a';c2.strokeRect(f.x-G.F/2,f.y-G.F/2,G.F,G.F);
+    if(f.found){c2.fillStyle='#fff';c2.font='bold '+(G.F*.35)+'px system-ui,sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.lineWidth=3/s2;c2.strokeStyle='#0d1433';c2.strokeText(String(i+1),f.x,f.y);c2.fillText(String(i+1),f.x,f.y)}}
+  if(S.hintBox){var h=S.hintBox;c2.setLineDash([.4,.25]);c2.lineWidth=3/s2;c2.strokeStyle='#fff';c2.strokeRect(h[0],h[1],h[2],h[3]);c2.setLineDash([])}
+  for(i=0;i<S.miss.length;i++){var m=S.miss[i],d=.45;c2.lineWidth=4/s2;c2.strokeStyle='#fff';c2.beginPath();c2.moveTo(m[0]-d,m[1]-d);c2.lineTo(m[0]+d,m[1]+d);c2.moveTo(m[0]+d,m[1]-d);c2.lineTo(m[0]-d,m[1]+d);c2.stroke();c2.lineWidth=2/s2;c2.strokeStyle='#e5383b';c2.stroke()}
+}
+function drawFrag(){
+  var cv=$('u-frag'),ctx=cv.getContext('2d'),N=cv.width;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,N,N);
+  if(S.cur>=G.frs.length){ctx.fillStyle='#18a865';ctx.fillRect(0,0,N,N);ctx.fillStyle='#fff';ctx.font='bold 64px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✓',N/2,N/2);return}
+  var f=G.frs[S.cur],F=G.F,sc=N/F;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,N,N);ctx.clip();
+  ctx.translate(N/2,N/2);ctx.rotate(f.k*Math.PI/2);ctx.scale(sc,sc);ctx.translate(-f.x,-f.y);
+  ctx.lineWidth=1.2/sc;ctx.lineJoin='round';paintTris(ctx,G.W,f.x-F,f.y-F,f.x+F,f.y+F);ctx.restore();
+  $('u-fcap').textContent='第 '+(S.cur+1)+' 块'+(G.frs[S.cur].k&&S.reveal?'（转了 '+G.frs[S.cur].k*90+'°）':'');
+}
+function drawProg(){var b=$('u-prog'),h='';for(var i=0;i<G.frs.length;i++)h+='<i class="'+(G.frs[i].found?'ok':(i===S.cur?'on':''))+'">'+(i+1)+'</i>';b.innerHTML=h;
+  var g=0;for(i=0;i<G.frs.length;i++)if(G.frs[i].found)g++;$('u-got').textContent=g+'/'+G.frs.length;$('u-pen').textContent=S.pen}
+function render(){drawWall();drawFrag();drawProg()}
+function elapsed(){return Math.floor(((S.end||Date.now())-S.t0)/1000)+S.pen}
+function tick(){if(S)$('u-time').textContent=fmt(elapsed())}
+function showBest(){var b=store().best||{},v=b[G.tier];$('u-best').textContent=v?fmt(v):'—'}
+function load(tier,seed){
+  var g=generate(tier,seed);if(!g){msg('这道题生成失败，换一个题号试试。','warn');return false}
+  G=g;S={cur:0,pen:0,miss:[],t0:Date.now(),end:0,helped:false,hintBox:null,reveal:false,hintLv:0};
+  $('u-lvl').value=String(tier);$('u-code').textContent=codeOf();try{history.replaceState(null,'','#'+codeOf())}catch(e){}
+  wallCache=null;render();msg(TIERS[tier].rot?'注意：这一难度的碎片可能转过 90°、180° 或 270°。':'');showBest();
+  if(timer)clearInterval(timer);timer=setInterval(tick,500);tick();return true;
+}
+function clickAt(x,y){
+  if(!S||S.cur>=G.frs.length)return;
+  var f=G.frs[S.cur],tol=G.F*.4;
+  if(Math.abs(x-f.x)<=tol&&Math.abs(y-f.y)<=tol){
+    f.found=true;S.cur++;S.miss=[];S.hintBox=null;S.reveal=false;S.hintLv=0;
+    if(S.cur>=G.frs.length){S.end=Date.now();var t=elapsed(),st=store(),rec='';
+      if(!S.helped){st.best=st.best||{};if(!st.best[G.tier]||t<st.best[G.tier]){st.best[G.tier]=t;rec='，新纪录'}save(st)}
+      render();tick();showBest();msg('全部找到！总用时 '+fmt(t)+'（含罚时 '+S.pen+' 秒）'+(S.helped?'，用过提示不计最好成绩':rec)+'。','win');return}
+    render();msg('找到了！下一块。','win');
+  }else{S.pen+=PEN;S.miss.push([x,y]);render();tick();msg('不对，罚时 '+PEN+' 秒。','warn')}
+}
+$('u-wall').addEventListener('click',function(ev){var cv=$('u-wall'),rc=cv.getBoundingClientRect();clickAt((ev.clientX-rc.left)/rc.width*G.W.C,(ev.clientY-rc.top)/rc.height*G.W.R)});
+var zb=document.querySelectorAll('.zoom button');
+for(var zi=0;zi<zb.length;zi++)zb[zi].onclick=function(){zoom=+this.getAttribute('data-z');for(var j=0;j<zb.length;j++)zb[j].className=zb[j]===this?'on':'';drawWall()};
+var rt=null;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){if(G)drawWall()},150)});
+$('u-new').onclick=function(){load(+$('u-lvl').value,1+Math.floor(Math.random()*99999))};
+$('u-lvl').onchange=function(){load(+$('u-lvl').value,1+Math.floor(Math.random()*99999))};
+$('u-hint').onclick=function(){
+  if(S.cur>=G.frs.length)return;S.helped=true;S.pen+=HINTPEN;S.hintLv++;var f=G.frs[S.cur],W=G.W;
+  var bw=Math.max(G.F*1.6,W.C/Math.pow(2,S.hintLv)),bh=Math.max(G.F*1.6,W.R/Math.pow(2,S.hintLv));
+  var x0=Math.min(Math.max(0,f.x-bw*(.2+.6*Math.random())),W.C-bw),y0=Math.min(Math.max(0,f.y-bh*(.2+.6*Math.random())),W.R-bh);
+  S.hintBox=[x0,y0,bw,bh];render();tick();msg('提示：碎片在白色虚线框里（罚时 '+HINTPEN+' 秒；再点一次框会更小）'+(f.k?'。它转过 '+f.k*90+'°。':'。'));
+};
+$('u-ans').onclick=function(){if(S.cur>=G.frs.length)return;S.helped=true;S.reveal=true;render();msg('红框就是这块碎片的位置，点一下红框里继续。')};
+$('u-copy').addEventListener('click',function(){
+  var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(done,fail);return}
+    var ta=document.createElement('textarea');ta.value=c;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)done();else fail()}catch(e){fail()}
+});
+function parseCode(s){var m=(s||'').replace(/\s+/g,'').replace('#','').toUpperCase().match(/^U([123])-(\d{1,6})$/);return m&&+m[2]>=1?[+m[1],+m[2]]:null}
+$('code-form').addEventListener('submit',function(ev){ev.preventDefault();var c=parseCode($('code-in').value),out=$('code-msg');
+  if(!c){out.textContent='题号格式不对，应类似 U2-48213。';return}if(load(c[0],c[1]))out.textContent='已载入 '+codeOf()});
+function selftest(){
+  var out=[],fail=0,maxMs=0,t0=Date.now(),cnt=0;
+  for(var tier=1;tier<=3;tier++)for(var s=1;s<=8;s++){var a=Date.now(),g=generate(tier,s*101);maxMs=Math.max(maxMs,Date.now()-a);cnt++;
+    if(!g){fail++;continue}for(var i=0;i<g.frs.length;i++){var f=g.frs[i];if(f.x-g.F/2<0||f.y-g.F/2<0||f.x+g.F/2>g.W.C||f.y+g.F/2>g.W.R)fail++}}
+  out.push('共 '+cnt+' 轮，失败 '+fail+'，单轮最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
+  load(3,777);clickAt(0.2,0.2);var pen=S.pen;
+  for(var j=0;j<NF;j++){var ff=G.frs[S.cur];clickAt(ff.x+.2,ff.y-.2)}
+  var ok=S.cur===NF&&pen===PEN&&/全部找到/.test($('u-msg').textContent);if(!ok)fail++;
+  out.push('UI 点错罚时 '+(pen===PEN?'OK':'FAIL')+'，点对 5 块过关 '+(ok?'OK':'FAIL')+'：'+$('u-msg').textContent);
+  // 真实点击事件：放大 2× 后点第 1 块中心
+  load(2,4242);zoom=2;drawWall();var cv=$('u-wall'),rc=cv.getBoundingClientRect(),f0=G.frs[0];
+  var e=document.createEvent('MouseEvents'),cx=rc.left+f0.x/G.W.C*rc.width,cy=rc.top+f0.y/G.W.R*rc.height;e.initMouseEvent('click',true,true,window,0,cx,cy,cx,cy,false,false,false,false,0,null);cv.dispatchEvent(e);
+  out.push('UI 放大后点击 '+(G.frs[0].found?'OK':'FAIL'));if(!G.frs[0].found)fail++;zoom=1;
+  var pre=$('selftest');pre.style.display='block';pre.textContent=out.join('\n');document.title=(fail?'SELFTEST FAIL':'SELFTEST OK')+' · '+document.title;
+}
+var hc=parseCode(location.hash);
+if(/[?&]selftest/.test(location.search))selftest();else if(hc)load(hc[0],hc[1]);else load(2,1+Math.floor(Math.random()*99999));
+})();
+</script>
+</body>
+</html>

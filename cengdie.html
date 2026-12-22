@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="层叠消融">
 <title>层叠消融 · 脑力谜题练习场</title>
-<meta name="description" content="可以直接在浏览器里玩的层叠消融谜题：透明圆片叠在一起，奇数次显黑、偶数次消除，叠出目标图形。">
+<meta name="description" content="可以直接在浏览器里玩的层叠消融谜题：把基础图形拖到圆盘上，重叠处奇数次显黑、偶数次消除，拼出目标图形。">
 <style>
 :root{color-scheme:light dark;
 --bg:#1f3fd6;
@@ -70,33 +70,41 @@ footer p{margin:0 0 6px;max-width:80ch}
 /* 层叠消融 */
 .ttl{margin:0;font-weight:700;font-size:15px;color:var(--ink);width:100%;max-width:640px}
 .ttl small{font-weight:400;color:var(--mut);font-size:13px}
-.pair{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;width:100%;max-width:640px}
-.pair figure{margin:0;display:grid;justify-items:center;gap:6px;width:min(46%,280px)}
+.tg3{display:flex;gap:14px;justify-content:center;width:100%;max-width:640px}
+.tg3 button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px 6px 4px;cursor:pointer;width:min(30%,120px);display:grid;gap:2px;justify-items:center;color:var(--ink);font:700 14px/1.2 system-ui,sans-serif}
+.tg3 button.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,79,58,.25)}
+.tg3 button.done{background:var(--ok);border-color:var(--green)}
+.tg3 button span{font-size:12px;color:var(--mut);font-weight:400}
+.pair{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-start;width:100%;max-width:680px}
+.pair figure{margin:0;display:grid;justify-items:center;gap:6px}
+.pair figure.t{width:min(36%,220px)}
+.pair figure.w{width:min(60%,420px)}
+@media(max-width:560px){.pair figure.t{width:46%}.pair figure.w{width:100%}}
 .pair figcaption{font-weight:700;color:var(--ink);font-size:15px}
 .pair figcaption small{font-weight:400;color:var(--mut)}
 svg.disc{width:100%;height:auto;display:block}
+#c-work{touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
 .disc .bg{fill:#fff;stroke:#0d1433;stroke-width:.06}
 .disc .dot{fill:#9aa3c4}
 .disc .ink{fill:#0d1433;stroke:#0d1433;stroke-width:.07;stroke-linejoin:round}
 .disc .bad{fill:none;stroke:var(--red);stroke-width:.09;stroke-linejoin:round}
 .disc .miss{fill:var(--red);fill-opacity:.35;stroke:none}
+.disc .selo{fill:none;stroke:var(--acc);stroke-width:.12;stroke-dasharray:.25 .15;stroke-linejoin:round}
+.disc .ghost{fill:var(--green);fill-opacity:.25;stroke:var(--green);stroke-width:.08;stroke-dasharray:.2 .12}
 .disc.ok .bg{stroke:var(--green);stroke-width:.18}
-.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:100%;max-width:640px}
-.card{border:2px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;background:var(--card);position:relative}
-.card.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,79,58,.25)}
-.card.hint{border-color:var(--green);box-shadow:0 0 0 3px rgba(24,168,101,.3)}
-.card .pick{border:0;background:none;padding:0;cursor:pointer;display:block;width:100%}
-.card .no{position:absolute;top:6px;left:10px;font:700 13px/1 system-ui,sans-serif;color:var(--mut)}
-.card.on .no{color:var(--acc)}
-.card .ctl{display:flex;gap:6px;align-items:center;justify-content:space-between}
-.card .ctl button{min-height:40px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);font-size:18px;cursor:pointer;padding:0 8px}
-.card .ctl span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.card.on .ctl span{color:var(--ink);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;max-width:640px}
+.tools button{min-height:44px;min-width:48px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);font-size:18px;cursor:pointer;padding:0 10px}
+.tools button:disabled{opacity:.4;cursor:default}
+.tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:640px;min-height:40px}
+.tray:empty::after{content:"基础图形已全部放到圆盘上";color:var(--mut);font-size:14px;align-self:center}
+.tray button{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:6px;cursor:pointer;width:86px;height:86px}
+.tray button svg{width:100%;height:100%;display:block}
+.tray .pc{fill:#0d1433}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);width:100%;max-width:640px;align-items:center}
 .legend label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:40px}
 .legend input{width:20px;height:20px}
 @supports not (aspect-ratio:1/1){
-.row>*,.stat>*,.code>*,.legend>*,.pair>*{margin:4px}
+.row>*,.stat>*,.code>*,.legend>*,.pair>*,.tools>*,.tray>*,.tg3>*{margin:4px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -106,63 +114,69 @@ svg.disc{width:100%;height:auto;display:block}
 <script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
 <header class="band">
   <h1>层叠消融</h1>
-  <p>把几张印着黑色图形的透明圆片叠在一起：被盖住奇数次的地方显黑，偶数次的地方消掉变白。挑出该叠的圆片、转好角度，叠出目标图形。</p>
+  <p>把几块基础图形拖到圆盘上。图形重叠时，被盖住奇数次的地方显黑，偶数次的地方消掉变白。摆好位置，拼出目标图形。</p>
   <p><a href="./">← 返回脑力谜题练习场</a></p>
 </header>
 <main class="band">
   <section class="game" id="v-cd">
     <div class="stage">
+      <div class="tg3" id="c-tabs" role="tablist" aria-label="选择目标"></div>
       <div class="pair">
-        <figure><svg id="c-target" class="disc" viewBox="-0.3 -0.3 8.6 8.6" role="img" aria-label="目标图形"></svg><figcaption>目标图形</figcaption></figure>
-        <figure><svg id="c-now" class="disc" viewBox="-0.3 -0.3 8.6 8.6" role="img" aria-label="当前叠加结果"></svg><figcaption>当前叠加 <small id="c-cnt"></small></figcaption></figure>
+        <figure class="t"><svg id="c-target" class="disc" viewBox="-0.3 -0.3 8.6 8.6" role="img" aria-label="目标图形"></svg><figcaption>目标图形</figcaption></figure>
+        <figure class="w"><svg id="c-work" class="disc" viewBox="-0.3 -0.3 8.6 8.6" role="img" aria-label="作答圆盘"></svg><figcaption>作答圆盘 <small id="c-cnt"></small></figcaption></figure>
+      </div>
+      <div class="tools" aria-label="选中图形的操作">
+        <button id="t-l" aria-label="左移">←</button><button id="t-u" aria-label="上移">↑</button><button id="t-d" aria-label="下移">↓</button><button id="t-r" aria-label="右移">→</button>
+        <button id="t-ccw" aria-label="逆时针转 90°">↺</button><button id="t-cw" aria-label="顺时针转 90°">↻</button>
+        <button id="t-back" style="font-size:15px">放回</button>
       </div>
       <div class="legend">
         <label><input type="checkbox" id="c-diff"> 标出和目标不一样的地方</label>
         <span>红框 = 多出来的黑，红底 = 还缺的黑</span>
       </div>
-      <p class="ttl">基础图形 <small>点圆片选入/移出叠加；↻ 顺时针转 90°（选中前后都能转）</small></p>
-      <div id="c-pool" class="pool" aria-label="基础图形"></div>
+      <p class="ttl">基础图形 <small>点一块放到圆盘上，再在圆盘上拖动它；虚线框是当前选中的图形；同一题的图形按同一比例显示</small></p>
+      <div id="c-tray" class="tray" aria-label="还没放上去的基础图形"></div>
     </div>
     <aside class="side">
       <h2>层叠消融</h2>
       <ol class="rules">
-        <li>下方有若干张<b>基础图形</b>，每张是一张透明圆片，上面印着黑色图形。</li>
-        <li>选几张叠在一起（圆心对齐）。某处被<b>奇数</b>张圆片的黑色盖住就显黑，被<b>偶数</b>张盖住就消除变白。</li>
-        <li>每张圆片可以绕圆心转 0°、90°、180°、270°，不能翻面、不能平移。</li>
-        <li>1 分题叠 2 张，2 分题叠 3 张，3 分题叠 4 张。叠加结果和目标图形完全一样就过关。</li>
+        <li>每道题给出一个<b>目标图形</b>和若干块<b>基础图形</b>（三角形、方块、平行四边形等）。</li>
+        <li>把<b>所有</b>基础图形都拖到圆盘上。图形会吸附到点阵上，不能超出圆盘。</li>
+        <li>重叠的地方：被<b>奇数</b>块图形盖住显黑，被<b>偶数</b>块盖住消除变白。</li>
+        <li>圆盘上的结果和目标图形完全一样就过关。2 分题、3 分题的图形可能要转 90° 的倍数才放得对。</li>
+        <li>每轮有 1 分、2 分、3 分三道题（顶上三个小圆），点小圆切换，做出几道算几道。</li>
       </ol>
-      <p class="hint">右上的"当前叠加"会实时显示你叠出来的样子。答案唯一：张数、选哪几张、每张的角度都只有一种。</p>
+      <p class="hint">在圆盘上按住图形拖动；重叠时点到的是最上面那块。手机上拖不准可以用 ← ↑ ↓ → 微调。只要拼出目标就算对，摆法不必和答案一样。</p>
       <details class="tips"><summary>解题思路（点开查看）</summary>
 <h3>第 1 步：叠两次等于没叠</h3>
-<p>黑 + 黑 = 白，白 + 黑 = 黑。所以叠的顺序无关，一处地方最后是黑是白，只看它被盖了几次的奇偶。</p>
-<h3>第 2 步：先找"特征块"</h3>
-<p>目标里某个形状（比如一个尖角、一条斜边）如果只有一张基础图形有，这张一定要选；再看它要转到什么角度才能和目标对上。</p>
-<h3>第 3 步：白洞是叠出来的</h3>
-<p>目标图形中间突然缺一块、或者一个形状被"咬掉"一角，多半是两张圆片在这里重叠抵消了。找出哪两张的图形能在这里重合。</p>
-<h3>第 4 步：用面积奇偶排除</h3>
-<p>把盘面看成很多小三角（每个小方格被两条对角线分成 4 个）。叠加后黑色小三角的个数，和所选各张黑色小三角个数之和，<b>奇偶性相同</b>。适合在两个候选之间快速排除。</p>
+<p>黑 + 黑 = 白，白 + 黑 = 黑。所以摆放顺序无关，一处地方最后是黑是白，只看它被盖了几次的奇偶。</p>
+<h3>第 2 步：先放"露在外面"的图形</h3>
+<p>目标里完整出现、没被咬缺的形状，通常就是某一块基础图形单独放着。先认出它们，把位置定下来。</p>
+<h3>第 3 步：白洞和缺角是叠出来的</h3>
+<p>目标里一个形状缺了一块，或者中间有个白洞，说明有两块图形在这里重叠抵消。比如一个大三角缺了一个小三角，就是小三角盖在大三角上。</p>
+<h3>第 4 步：用面积核对</h3>
+<p>把盘面看成很多小三角（每个小方格被两条对角线分成 4 个）。目标的黑色面积 = 所有基础图形面积之和 − 2 × 重叠面积。由此能算出总共要重叠多少面积。</p>
 <h3>小例子</h3>
-<p class="eg">圆片甲：■■□     圆片乙：□■■
-           ■■□             □■■
-叠加：    ■□■   ← 中间一列两张都盖住，消掉
-           ■□■</p>
-<p>看到目标是"两边黑、中间白"，就知道它是两块在中间重叠的图形叠出来的。</p>
+<p class="eg">基础图形：大方块 ■■   小方块 ■
+                 ■■
+目标：  ■■
+        ■□    ← 右下角是白洞</p>
+<p>大方块整个放上，小方块盖在它的右下角，重叠的地方消掉，就是目标。</p>
 <h3>小技巧</h3>
-<ul><li>打开"标出和目标不一样的地方"：红框是多出来的黑（某张不该选或角度不对），红底是还缺的黑。</li>
-<li>一张圆片转 4 次回到原样，转 180° 对称的图形只需要试两个角度。</li></ul>
+<ul><li>打开"标出和目标不一样的地方"：红框是多出来的黑，红底是还缺的黑。</li>
+<li>选中图形后，↺ ↻ 转 90°，"放回"把它收回下方。</li></ul>
 </details>
       <div class="row">
-        <select id="c-lvl" aria-label="题目"><option value="1">1 分题（叠 2 张，共 4 张）</option><option value="2" selected>2 分题（叠 3 张，共 5 张）</option><option value="3">3 分题（叠 4 张，共 6 张）</option></select>
-        <button class="btn pri" id="c-new">新题</button>
+        <button class="btn pri" id="c-new">新一轮</button>
+        <button class="btn" id="c-reset">重来本题</button>
       </div>
       <div class="row">
-        <button class="btn" id="c-reset">重来</button>
         <button class="btn" id="c-hint">提示</button>
         <button class="btn" id="c-ans">看答案</button>
         <button class="btn" id="c-copy">复制题号</button>
       </div>
-      <p class="stat"><span>用时 <b id="c-time">0:00</b></span><span>已选 <b id="c-sel">0/0</b></span><span>题号 <b id="c-code"></b></span></p>
-      <p class="stat"><span>累计得分 <b id="c-score">0</b></span></p>
+      <p class="stat"><span>用时 <b id="c-time">0:00</b></span><span>已放 <b id="c-sel">0/0</b></span><span>题号 <b id="c-code"></b></span></p>
+      <p class="stat"><span>本轮得分 <b id="c-round">0</b></span><span>累计得分 <b id="c-score">0</b></span></p>
       <p id="c-msg" class="msg" role="status"></p>
     </aside>
   </section>
@@ -175,191 +189,215 @@ svg.disc{width:100%;height:auto;display:block}
   <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);border-radius:18px;padding:14px 18px;margin-top:18px;white-space:pre-wrap"></pre>
 </main>
 <footer class="band">
-  <p>随机题保证有解且答案唯一：程序会穷举所有"选哪几张 + 每张转几度"的组合，只有一种能叠出目标时才出题。不用提示、不看答案过关，按 1/2/3 分计入累计得分。</p>
-  <p>节目规则没有完整公开，这里按节目画面和"奇数显现、偶数消除"改编：圆片只能按 90° 转动，图形的边都是横、竖或 45° 斜线。</p>
+  <p>每道题都是程序把基础图形随机摆在圆盘上叠出来的，保证有解；只要拼出目标就算对，摆法不必和答案相同。不用提示、不看答案过关，按 1/2/3 分计入得分。</p>
+  <p>节目规则没有完整公开，这里按节目画面改编：图形吸附在点阵上，只能按 90° 转动，边都是横、竖或 45° 斜线。</p>
 </footer>
 <script>
 (function(){'use strict';
 var G=8,NT=G*G*4,W=NT/32,R=4;
-var TIERS={1:{pool:4,pick:2},2:{pool:5,pick:3},3:{pool:6,pick:4}};
+var TIERS={1:{n:3,rot:false,over:3},2:{n:4,rot:true,over:6},3:{n:5,rot:true,over:10}};
 function $(id){return document.getElementById(id)}
 function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function ri(r,n){return Math.floor(r()*n)}
-function shuffle(r,a){for(var i=a.length-1;i>0;i--){var j=ri(r,i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
 // 小三角：每个单位方格被两条对角线分成 4 个，k=0 上 1 右 2 下 3 左
 function triPts(t){var c=t>>2,k=t&3,x=c%G,y=(c-x)/G,P=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],C=[x+.5,y+.5];return [P[k],P[(k+1)%4],C]}
-function triAt(px,py){var x=Math.floor(px),y=Math.floor(py);if(x<0||y<0||x>=G||y>=G)return -1;var dx=px-x-.5,dy=py-y-.5,k;if(Math.abs(dy)>=Math.abs(dx))k=dy<0?0:2;else k=dx>0?1:3;return (y*G+x)*4+k}
-var VALID=[],ROT=[],t,i;
-for(t=0;t<NT;t++){var p=triPts(t),ok=true;for(i=0;i<3;i++){var dx=p[i][0]-R,dy=p[i][1]-R;if(dx*dx+dy*dy>R*R+1e-9)ok=false}VALID.push(ok);
-  var cx=(p[0][0]+p[1][0]+p[2][0])/3,cy=(p[0][1]+p[1][1]+p[2][1])/3;ROT.push(triAt(G-cy,cx))}
+var CEN=[];for(var t0=0;t0<NT;t0++){var q0=triPts(t0);CEN.push([(q0[0][0]+q0[1][0]+q0[2][0])/3,(q0[0][1]+q0[1][1]+q0[2][1])/3])}
 function empty(){var b=[];for(var j=0;j<W;j++)b.push(0);return b}
 function has(b,t){return (b[t>>5]>>>(t&31))&1}
 function set(b,t){b[t>>5]|=1<<(t&31)}
 function xorInto(a,b){for(var j=0;j<W;j++)a[j]^=b[j]}
 function eq(a,b){for(var j=0;j<W;j++)if((a[j]|0)!==(b[j]|0))return false;return true}
 function pop(b){var n=0;for(var j=0;j<W;j++){var v=b[j]>>>0;while(v){v&=v-1;n++}}return n}
-function rot(b){var o=empty();for(var t=0;t<NT;t++)if(has(b,t))set(o,ROT[t]);return o}
-function rots(b){var a=[b];for(var k=1;k<4;k++)a.push(rot(a[k-1]));return a}
-// 多边形模板（格点坐标），随机放大、转向、平移
-function tpl(r){
-  var a=1+ri(r,3),b=1+ri(r,2),s=ri(r,6);
-  if(s===0)return [[0,0],[a+1,0],[0,a+1]];
-  if(s===1)return [[0,0],[2*a,0],[a,a]];
-  if(s===2)return [[0,0],[a,0],[a,b],[0,b]];
-  if(s===3)return [[0,0],[a,0],[a+b,b],[b,b]];
-  if(s===4)return [[0,0],[a+2*b,0],[a+b,b],[b,b]];
-  return [[b,0],[2*b,b],[b,2*b],[0,b]];
-}
 function inPoly(px,py,P){var c=false;for(var i=0,j=P.length-1;i<P.length;j=i++){var xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1];if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi))c=!c}return c}
-function piece(r){
-  for(var tries=0;tries<60;tries++){
-    var P=tpl(r),k=ri(r,4),i,j;
-    for(j=0;j<k;j++)for(i=0;i<P.length;i++)P[i]=[-P[i][1],P[i][0]];
-    if(r()<.5)for(i=0;i<P.length;i++)P[i]=[-P[i][0],P[i][1]];
-    var mx=1e9,my=1e9;for(i=0;i<P.length;i++){mx=Math.min(mx,P[i][0]);my=Math.min(my,P[i][1])}
-    var ox=ri(r,G)-mx,oy=ri(r,G)-my,ok=true;
-    for(i=0;i<P.length;i++){P[i]=[P[i][0]+ox,P[i][1]+oy];var dx=P[i][0]-R,dy=P[i][1]-R;if(dx*dx+dy*dy>R*R+1e-9)ok=false}
-    if(!ok)continue;
-    var b=empty(),n=0;
-    for(var t=0;t<NT;t++){var q=triPts(t);if(inPoly((q[0][0]+q[1][0]+q[2][0])/3,(q[0][1]+q[1][1]+q[2][1])/3,P)){set(b,t);n++}}
-    if(n>=2)return b;
-  }
+// ---------- 图形 ----------
+function norm(P){var mx=1e9,my=1e9,i;for(i=0;i<P.length;i++){mx=Math.min(mx,P[i][0]);my=Math.min(my,P[i][1])}var o=[];for(i=0;i<P.length;i++)o.push([P[i][0]-mx,P[i][1]-my]);return o}
+function rot90(P){var o=[];for(var i=0;i<P.length;i++)o.push([-P[i][1],P[i][0]]);return norm(o)}
+function size(P){var w=0,h=0;for(var i=0;i<P.length;i++){w=Math.max(w,P[i][0]);h=Math.max(h,P[i][1])}return [w,h]}
+function tpl(r){
+  var a=1+ri(r,3),b=1+ri(r,2),s=ri(r,7);
+  if(s===0)return [[0,0],[a+1,0],[0,a+1]];            // 直角三角形
+  if(s===1)return [[0,0],[2*a,0],[a,a]];              // 等腰三角形
+  if(s===2)return [[0,0],[a+1,0],[a+1,b],[0,b]];      // 长方形
+  if(s===3)return [[0,0],[a,0],[a+b,b],[b,b]];        // 平行四边形
+  if(s===4)return [[0,0],[a+2*b,0],[a+b,b],[b,b]];    // 梯形
+  if(s===5)return [[b,0],[2*b,b],[b,2*b],[0,b]];      // 斜放的方块
+  return [[0,0],[a,0],[a,a]];                          // 小直角三角形
+}
+function makeShape(r){
+  for(var k=0;k<50;k++){var P=norm(tpl(r)),sz=size(P);if(sz[0]<=6&&sz[1]<=6){var rs=[P];for(var i=1;i<4;i++)rs.push(rot90(rs[i-1]));return rs}}
   return null;
 }
-function figure(r){
-  for(var tries=0;tries<50;tries++){
-    var b=empty(),np=2+ri(r,2),okp=true;
-    for(var k=0;k<np;k++){var p=piece(r);if(!p){okp=false;break}
-      for(var j=0;j<W;j++)b[j]|=p[j]}
-    var n=pop(b);if(!okp||n<14||n>70)continue;
-    var R4=rots(b);if(eq(R4[0],R4[1])||eq(R4[0],R4[2]))continue; // 不要旋转对称的图形
-    return b;
-  }
-  return null;
+function placed(sh,p){var P=sh[p.r],o=[];for(var i=0;i<P.length;i++)o.push([P[i][0]+p.x,P[i][1]+p.y]);return o}
+function inside(poly){for(var i=0;i<poly.length;i++){var dx=poly[i][0]-R,dy=poly[i][1]-R;if(dx*dx+dy*dy>R*R+1e-9)return false}return true}
+function mask(poly){
+  var b=empty(),x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,i;
+  for(i=0;i<poly.length;i++){x0=Math.min(x0,poly[i][0]);y0=Math.min(y0,poly[i][1]);x1=Math.max(x1,poly[i][0]);y1=Math.max(y1,poly[i][1])}
+  for(var y=Math.max(0,y0);y<Math.min(G,y1);y++)for(var x=Math.max(0,x0);x<Math.min(G,x1);x++)for(var k=0;k<4;k++){var t=(y*G+x)*4+k;if(inPoly(CEN[t][0],CEN[t][1],poly))set(b,t)}
+  return b;
 }
-function combos(n,k){var out=[];(function rec(s,a){if(a.length===k){out.push(a.slice());return}for(var i=s;i<n;i++){a.push(i);rec(i+1,a);a.pop()}})(0,[]);return out}
-// 穷举所有"选 k 张 + 角度"，返回能叠出 target 的解的个数（数到 lim 为止）
-function solveAll(figR,k,target,lim){
-  var C=combos(figR.length,k),sols=[];
-  for(var c=0;c<C.length;c++){
-    var n=Math.pow(4,k);
-    for(var m=0;m<n;m++){
-      var acc=empty(),mm=m,ang=[];
-      for(var i=0;i<k;i++){var a=mm&3;mm>>=2;ang.push(a);xorInto(acc,figR[C[c][i]][a])}
-      if(eq(acc,target)){sols.push({set:C[c],ang:ang});if(sols.length>=lim)return sols}
+function validSpots(sh,r){var sz=size(sh[r]),out=[];for(var y=0;y+sz[1]<=G;y++)for(var x=0;x+sz[0]<=G;x++)if(inside(placed(sh,{r:r,x:x,y:y})))out.push({r:r,x:x,y:y});return out}
+function generateOne(tier,r){
+  var T=TIERS[tier];
+  for(var att=0;att<500;att++){
+    var shapes=[],sol=[],masks=[],ok=true,i;
+    for(i=0;i<T.n&&ok;i++){
+      var sh=makeShape(r);if(!sh){ok=false;break}
+      var rr=T.rot?ri(r,4):0,sp=validSpots(sh,rr);if(!sp.length){ok=false;break}
+      var p=sp[ri(r,sp.length)];shapes.push(sh);sol.push(p);masks.push(mask(placed(sh,p)));
     }
-  }
-  return sols;
-}
-function generate(tier,seed){
-  var T=TIERS[tier],r=rng(seed*13+tier*7919);
-  for(var att=0;att<400;att++){
-    var figs=[],figR=[],ok=true,i;
-    for(i=0;i<T.pool;i++){var f=figure(r);if(!f){ok=false;break}figs.push(f);figR.push(rots(f))}
     if(!ok)continue;
-    var set=shuffle(r,figs.map(function(_,i){return i})).slice(0,T.pick).sort(function(a,b){return a-b});
-    var ang=[],acc=empty(),cover=[];for(i=0;i<NT;i++)cover.push(0);
-    for(i=0;i<set.length;i++){var a=ri(r,4);ang.push(a);var g=figR[set[i]][a];xorInto(acc,g);for(var t=0;t<NT;t++)if(has(g,t))cover[t]++}
+    var cover=[],acc=empty(),t;for(t=0;t<NT;t++)cover.push(0);
+    for(i=0;i<masks.length;i++){xorInto(acc,masks[i]);for(t=0;t<NT;t++)if(has(masks[i],t))cover[t]++}
     var over=0;for(t=0;t<NT;t++)if(cover[t]>=2)over++;
-    var n=pop(acc);
-    if(over<4+2*tier||n<16)continue;
-    // 每张都必须在结果里留下自己的痕迹（不能被完全抵消）
-    var sols=solveAll(figR,T.pick,acc,2);
-    if(sols.length!==1)continue;
-    // 叠的张数也唯一：别的张数不能叠出目标
-    var other=false;for(var k=1;k<=T.pool&&!other;k++)if(k!==T.pick&&solveAll(figR,k,acc,1).length)other=true;
-    if(other)continue;
-    return {tier:tier,seed:seed,pick:T.pick,figs:figs,figR:figR,target:acc,sol:{set:set,ang:ang}};
+    if(over<T.over)continue;
+    // 每块都要在结果里露出一部分，不能被完全抵消；也不能和别的块完全重合
+    var vis=true;for(i=0;i<masks.length&&vis;i++){var own=0;for(t=0;t<NT;t++)if(has(masks[i],t)&&has(acc,t))own++;if(own<2)vis=false}
+    if(!vis||pop(acc)<10)continue;
+    // 2/3 分题：至少一块必须转过才能放对（看起来和原样不同）
+    if(T.rot){var need=false;for(i=0;i<sol.length;i++){if(sol[i].r%2===1||(sol[i].r===2&&!eq(mask(placed(shapes[i],{r:0,x:0,y:0})),mask(placed(shapes[i],{r:2,x:0,y:0})))))need=true}if(!need)continue}
+    return {tier:tier,shapes:shapes,sol:sol,target:acc};
   }
   return null;
 }
+function generateRound(seed){var r=rng(seed*7919+13),out={seed:seed,qs:{}};for(var tier=1;tier<=3;tier++){out.qs[tier]=generateOne(tier,r);if(!out.qs[tier])return null}return out}
 // ---------- 绘制 ----------
 var NS='http://www.w3.org/2000/svg';
 function el(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e}
 var DOTS=(function(){var d=[];for(var y=0;y<=G;y++)for(var x=0;x<=G;x++){var dx=x-R,dy=y-R;if(dx*dx+dy*dy<=R*R+1e-9)d.push([x,y])}return d})();
-function ptsStr(t){var p=triPts(t);return p[0][0]+','+p[0][1]+' '+p[1][0]+','+p[1][1]+' '+p[2][0]+','+p[2][1]}
-function draw(svg,b,target,diff){
+function ptsStr(P){var s=[];for(var i=0;i<P.length;i++)s.push(P[i][0]+','+P[i][1]);return s.join(' ')}
+function drawDisc(svg,b,target,diff){
   while(svg.firstChild)svg.removeChild(svg.firstChild);
   svg.appendChild(el('circle',{'class':'bg',cx:R,cy:R,r:R}));
   for(var i=0;i<DOTS.length;i++)svg.appendChild(el('circle',{'class':'dot',cx:DOTS[i][0],cy:DOTS[i][1],r:.045}));
   for(var t=0;t<NT;t++){
     var on=has(b,t);
-    if(on)svg.appendChild(el('polygon',{'class':'ink',points:ptsStr(t)}));
+    if(on)svg.appendChild(el('polygon',{'class':'ink',points:ptsStr(triPts(t))}));
     if(diff&&target){var tg=has(target,t);
-      if(on&&!tg)svg.appendChild(el('polygon',{'class':'bad',points:ptsStr(t)}));
-      else if(!on&&tg)svg.appendChild(el('polygon',{'class':'miss',points:ptsStr(t)}))}
+      if(on&&!tg)svg.appendChild(el('polygon',{'class':'bad',points:ptsStr(triPts(t))}));
+      else if(!on&&tg)svg.appendChild(el('polygon',{'class':'miss',points:ptsStr(triPts(t))}))}
   }
 }
 // ---------- 状态 ----------
-var P=null,S=null,timer=null,LS='cengdie-v1';
+// S.pl[i] = null（在下方）或 {r,x,y}；S.order = 在圆盘上的叠放顺序（后面的在上）
+var RD=null,tier=1,Q=null,S=null,ST={},sel=-1,timer=null,LS='cengdie-v2';
 function store(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 function save(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
 function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
-function codeOf(){return 'R'+P.tier+'-'+P.seed}
+function codeOf(){return 'R'+tier+'-'+RD.seed}
 function msg(t,cls){var m=$('c-msg');m.textContent=t;m.className='msg'+(cls?' '+cls:'')}
-function cur(){var acc=empty();for(var i=0;i<S.on.length;i++)if(S.on[i])xorInto(acc,P.figR[i][S.ang[i]]);return acc}
-function nOn(){var n=0;for(var i=0;i<S.on.length;i++)if(S.on[i])n++;return n}
-function load(tier,seed){
-  var g=generate(tier,seed);if(!g){msg('这道题生成失败，换一个题号试试。','warn');return false}
-  P=g;S={on:[],ang:[],t0:Date.now(),done:false,helped:false,hint:-1};
-  for(var i=0;i<P.figs.length;i++){S.on.push(false);S.ang.push(0)}
-  $('c-lvl').value=String(tier);$('c-code').textContent=codeOf();
-  try{history.replaceState(null,'','#'+codeOf())}catch(e){}
-  buildPool();render();msg('');
-  if(timer)clearInterval(timer);timer=setInterval(tick,1000);tick();
+function fresh(q){var s={pl:[],order:[],t0:Date.now(),done:false,helped:false,ghost:-1};for(var i=0;i<q.shapes.length;i++)s.pl.push(null);return s}
+function loadRound(seed,tr){
+  var g=generateRound(seed);if(!g){msg('这一轮生成失败，换一个题号试试。','warn');return false}
+  RD=g;ST={1:fresh(g.qs[1]),2:fresh(g.qs[2]),3:fresh(g.qs[3])};switchTier(tr||1);
+  if(timer)clearInterval(timer);timer=setInterval(tick,1000);
   return true;
 }
-function tick(){if(!S||S.done)return;$('c-time').textContent=fmt(Math.floor((Date.now()-S.t0)/1000))}
-function buildPool(){
-  var box=$('c-pool');box.innerHTML='';
-  for(var i=0;i<P.figs.length;i++)(function(i){
-    var c=document.createElement('div');c.className='card';c.id='card'+i;
-    c.innerHTML='<span class="no">'+(i+1)+'</span><button class="pick" aria-label="选入或移出第 '+(i+1)+' 张"><svg class="disc" viewBox="-0.3 -0.3 8.6 8.6"></svg></button><div class="ctl"><button aria-label="逆时针转 90°">↺</button><span></span><button aria-label="顺时针转 90°">↻</button></div>';
-    var bs=c.getElementsByTagName('button');
-    bs[0].onclick=function(){if(S.done)return;S.on[i]=!S.on[i];render();check()};
-    bs[1].onclick=function(){if(S.done)return;S.ang[i]=(S.ang[i]+3)%4;render();check()};
-    bs[2].onclick=function(){if(S.done)return;S.ang[i]=(S.ang[i]+1)%4;render();check()};
-    box.appendChild(c);
-  })(i);
+function switchTier(tr){
+  tier=tr;Q=RD.qs[tier];S=ST[tier];sel=-1;
+  $('c-code').textContent=codeOf();try{history.replaceState(null,'','#'+codeOf())}catch(e){}
+  buildTabs();render();tick();
+  msg(S.done?'这道已经做完了。':'');
 }
+function tick(){if(!S)return;if(!S.done)S.sec=Math.floor((Date.now()-S.t0)/1000);$('c-time').textContent=fmt(S.sec||0)}
+function buildTabs(){
+  var box=$('c-tabs');box.innerHTML='';
+  for(var k=1;k<=3;k++)(function(k){
+    var b=document.createElement('button');b.setAttribute('role','tab');b.className=(k===tier?'on':'')+(ST[k].done?' done':'');
+    b.innerHTML='<svg class="disc" viewBox="-0.3 -0.3 8.6 8.6"></svg>'+k+' 分<span>'+(ST[k].done?'已完成':RD.qs[k].shapes.length+' 块图形')+'</span>';
+    b.onclick=function(){switchTier(k)};box.appendChild(b);
+    drawDisc(b.getElementsByTagName('svg')[0],RD.qs[k].target,null,false);
+  })(k);
+}
+function curMask(){var acc=empty();for(var j=0;j<S.order.length;j++){var i=S.order[j];xorInto(acc,mask(placed(Q.shapes[i],S.pl[i])))}return acc}
 function render(){
-  var diff=$('c-diff').checked,acc=cur();
-  draw($('c-target'),P.target,null,false);
-  draw($('c-now'),acc,P.target,diff);
-  $('c-now').setAttribute('class','disc'+(eq(acc,P.target)?' ok':''));
-  for(var i=0;i<P.figs.length;i++){
-    var c=$('card'+i);c.className='card'+(S.on[i]?' on':'')+(S.hint===i?' hint':'');
-    draw(c.getElementsByTagName('svg')[0],P.figR[i][S.ang[i]],null,false);
-    c.getElementsByTagName('span')[1].textContent=(S.on[i]?'已选 · ':'')+S.ang[i]*90+'°';
-  }
-  var n=nOn();$('c-sel').textContent=n+'/'+P.pick;$('c-cnt').textContent='（'+n+' 张）';
+  var acc=curMask(),diff=$('c-diff').checked,w=$('c-work');
+  drawDisc($('c-target'),Q.target,null,false);
+  drawDisc(w,acc,Q.target,diff);
+  if(S.ghost>=0){var gi=S.ghost;w.appendChild(el('polygon',{'class':'ghost',points:ptsStr(placed(Q.shapes[gi],Q.sol[gi]))}))}
+  if(sel>=0&&S.pl[sel])w.appendChild(el('polygon',{'class':'selo',points:ptsStr(placed(Q.shapes[sel],S.pl[sel]))}));
+  w.setAttribute('class','disc'+(eq(acc,Q.target)&&S.order.length===Q.shapes.length?' ok':''));
+  // 下方托盘
+  var tray=$('c-tray');tray.innerHTML='';var MX=3;for(var q=0;q<Q.shapes.length;q++){var zq=size(Q.shapes[q][0]);MX=Math.max(MX,zq[0],zq[1])}
+  for(var i=0;i<Q.shapes.length;i++)if(!S.pl[i])(function(i){
+    var b=document.createElement('button');b.setAttribute('aria-label','把第 '+(i+1)+' 块放到圆盘上');
+    var P=Q.shapes[i][0],sz=size(P),m=MX;
+    var s=el('svg',{viewBox:(-(m-sz[0])/2-.4)+' '+(-(m-sz[1])/2-.4)+' '+(m+.8)+' '+(m+.8)});s.appendChild(el('polygon',{'class':'pc',points:ptsStr(P)}));
+    b.appendChild(s);b.onclick=function(){putOn(i)};tray.appendChild(b);
+  })(i);
+  var on=S.order.length;$('c-sel').textContent=on+'/'+Q.shapes.length;$('c-cnt').textContent='（已放 '+on+' 块）';
+  var dis=sel<0||!S.pl[sel]||S.done,ids=['t-l','t-u','t-d','t-r','t-ccw','t-cw','t-back'];
+  for(var k=0;k<ids.length;k++)$(ids[k]).disabled=dis;
+  var rs=0;for(var k2=1;k2<=3;k2++)if(ST[k2].done&&!ST[k2].helped)rs+=k2;$('c-round').textContent=rs;
+}
+function nearestSpot(i,r,cx,cy){ // 找离 (cx,cy)（左上角期望位置）最近的合法位置
+  var sp=validSpots(Q.shapes[i],r),best=null,bd=1e9;
+  for(var k=0;k<sp.length;k++){var d=(sp[k].x-cx)*(sp[k].x-cx)+(sp[k].y-cy)*(sp[k].y-cy);if(d<bd){bd=d;best=sp[k]}}
+  return best;
+}
+function toTop(i){var o=[];for(var j=0;j<S.order.length;j++)if(S.order[j]!==i)o.push(S.order[j]);if(S.pl[i])o.push(i);S.order=o}
+function putOn(i){
+  if(S.done)return;var sz=size(Q.shapes[i][0]),p=nearestSpot(i,0,R-sz[0]/2,R-sz[1]/2);
+  if(!p){msg('这块放不下。','warn');return}
+  S.pl[i]=p;toTop(i);sel=i;S.ghost=-1;render();check();
+}
+function moveSel(dx,dy){if(sel<0||!S.pl[sel]||S.done)return;var p=S.pl[sel],np={r:p.r,x:p.x+dx,y:p.y+dy};if(inside(placed(Q.shapes[sel],np))){S.pl[sel]=np;render();check()}}
+function rotSel(d){
+  if(sel<0||!S.pl[sel]||S.done)return;var p=S.pl[sel],sz=size(Q.shapes[sel][p.r]),cx=p.x+sz[0]/2,cy=p.y+sz[1]/2,nr=(p.r+d+4)%4,nz=size(Q.shapes[sel][nr]);
+  var np=nearestSpot(sel,nr,cx-nz[0]/2,cy-nz[1]/2);if(np){S.pl[sel]=np;render();check()}
 }
 function check(){
   if(S.done)return;
-  var n=nOn(),acc=cur();
-  if(eq(acc,P.target)&&n===P.pick){
-    S.done=true;var sec=Math.floor((Date.now()-S.t0)/1000);$('c-time').textContent=fmt(sec);
-    var st=store(),k=codeOf(),pts='';
-    if(!S.helped){st.solved=st.solved||{};if(!st.solved[k]){st.solved[k]=1;st.score=(st.score||0)+P.tier;pts='，得 '+P.tier+' 分'}save(st);$('c-score').textContent=st.score||0}
-    msg('过关！用时 '+fmt(sec)+pts+(S.helped?'（用过提示/答案，不计分）':'')+'。','win');
-  }else if(n>P.pick)msg('这题只叠 '+P.pick+' 张，现在选了 '+n+' 张。','warn');
+  var acc=curMask();
+  if(S.order.length===Q.shapes.length&&eq(acc,Q.target)){
+    S.done=true;tick();var st=store(),k=codeOf(),pts='';
+    if(!S.helped){st.solved=st.solved||{};if(!st.solved[k]){st.solved[k]=1;st.score=(st.score||0)+tier;pts='，得 '+tier+' 分'}save(st);$('c-score').textContent=st.score||0}
+    sel=-1;buildTabs();render();
+    var left=[];for(var t=1;t<=3;t++)if(!ST[t].done)left.push(t+' 分');
+    msg('拼出来了！用时 '+fmt(S.sec||0)+pts+(S.helped?'（用过提示/答案，不计分）':'')+'。'+(left.length?'还剩 '+left.join('、')+' 题。':'本轮三题全部完成！'),'win');
+  }else if(eq(acc,Q.target))msg('图形对上了，但还有基础图形没放上去——所有图形都要用上。','warn');
   else msg('');
 }
+// ---------- 拖动（鼠标 + 触摸） ----------
+var drag=null;
+function svgPt(ev){var w=$('c-work'),rc=w.getBoundingClientRect(),e=ev.touches&&ev.touches.length?ev.touches[0]:(ev.changedTouches&&ev.changedTouches.length?ev.changedTouches[0]:ev);var sc=8.6/rc.width;return [(e.clientX-rc.left)*sc-.3,(e.clientY-rc.top)*sc-.3]}
+function hit(pt){for(var j=S.order.length-1;j>=0;j--){var i=S.order[j];if(inPoly(pt[0],pt[1],placed(Q.shapes[i],S.pl[i])))return i}return -1}
+function down(ev){
+  if(!S||S.done)return;var pt=svgPt(ev),i=hit(pt);
+  if(i<0){sel=-1;render();return}
+  if(ev.cancelable)ev.preventDefault();
+  sel=i;toTop(i);drag={i:i,sx:pt[0],sy:pt[1],p:{r:S.pl[i].r,x:S.pl[i].x,y:S.pl[i].y}};render();
+}
+function move(ev){
+  if(!drag)return;if(ev.cancelable)ev.preventDefault();
+  var pt=svgPt(ev),nx=drag.p.x+Math.round(pt[0]-drag.sx),ny=drag.p.y+Math.round(pt[1]-drag.sy),cur=S.pl[drag.i];
+  if(nx===cur.x&&ny===cur.y)return;
+  var np={r:cur.r,x:nx,y:ny};
+  if(inside(placed(Q.shapes[drag.i],np))){S.pl[drag.i]=np;render()}
+  else{var b=nearestSpot(drag.i,cur.r,nx,ny);if(b&&(b.x!==cur.x||b.y!==cur.y)){S.pl[drag.i]=b;render()}}
+}
+function up(){if(!drag)return;drag=null;check()}
+var work=$('c-work');
+work.addEventListener('mousedown',down);document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
+work.addEventListener('touchstart',down,{passive:false});work.addEventListener('touchmove',move,{passive:false});work.addEventListener('touchend',up);work.addEventListener('touchcancel',up);
+$('t-l').onclick=function(){moveSel(-1,0)};$('t-r').onclick=function(){moveSel(1,0)};$('t-u').onclick=function(){moveSel(0,-1)};$('t-d').onclick=function(){moveSel(0,1)};
+$('t-cw').onclick=function(){rotSel(1)};$('t-ccw').onclick=function(){rotSel(-1)};
+$('t-back').onclick=function(){if(sel<0||S.done)return;S.pl[sel]=null;toTop(sel);sel=-1;render();check()};
+document.addEventListener('keydown',function(e){
+  if(sel<0||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
+  var k=e.keyCode;if(k===37)moveSel(-1,0);else if(k===39)moveSel(1,0);else if(k===38)moveSel(0,-1);else if(k===40)moveSel(0,1);else if(k===82)rotSel(1);else return;e.preventDefault();
+});
 $('c-diff').onchange=function(){render()};
-$('c-new').onclick=function(){load(+$('c-lvl').value,1+Math.floor(Math.random()*99999))};
-$('c-lvl').onchange=function(){load(+$('c-lvl').value,1+Math.floor(Math.random()*99999))};
-$('c-reset').onclick=function(){for(var i=0;i<S.on.length;i++){S.on[i]=false;S.ang[i]=0}S.done=false;S.hint=-1;S.t0=Date.now();render();msg('已重来。')};
+$('c-new').onclick=function(){loadRound(1+Math.floor(Math.random()*99999),1)};
+$('c-reset').onclick=function(){ST[tier]=fresh(Q);switchTier(tier);msg('本题已重来。')};
 $('c-hint').onclick=function(){
   if(S.done)return;S.helped=true;
-  for(var j=0;j<P.sol.set.length;j++){var i=P.sol.set[j],a=P.sol.ang[j];
-    if(!S.on[i]||S.ang[i]!==a){S.hint=i;render();msg('提示：第 '+(i+1)+' 张要选，转到 '+a*90+'°。');return}}
-  for(var i2=0;i2<S.on.length;i2++)if(S.on[i2]&&P.sol.set.indexOf(i2)<0){S.hint=i2;render();msg('提示：第 '+(i2+1)+' 张不该选。');return}
+  for(var i=0;i<Q.shapes.length;i++){var p=S.pl[i],s=Q.sol[i];
+    if(!p||p.r!==s.r||p.x!==s.x||p.y!==s.y){S.ghost=i;render();msg('提示：绿色虚线是第 '+(i+1)+' 块的一种放法'+(s.r?'（要转 '+s.r*90+'°）':'')+'。');return}}
 };
 $('c-ans').onclick=function(){
-  S.helped=true;S.hint=-1;
-  for(var i=0;i<S.on.length;i++){S.on[i]=false}
-  for(var j=0;j<P.sol.set.length;j++){S.on[P.sol.set[j]]=true;S.ang[P.sol.set[j]]=P.sol.ang[j]}
-  render();check();
+  if(S.done)return;S.helped=true;S.ghost=-1;S.order=[];
+  for(var i=0;i<Q.shapes.length;i++){S.pl[i]={r:Q.sol[i].r,x:Q.sol[i].x,y:Q.sol[i].y};S.order.push(i)}
+  sel=-1;render();check();
 };
 $('c-copy').addEventListener('click',function(){
   var c=codeOf(),done=function(){msg('已复制题号 '+c+'，发给朋友后在页面底部载入。')},fail=function(){msg('题号是 '+c+'，请手动复制。')};
@@ -373,30 +411,44 @@ function parseCode(s){var m=(s||'').replace(/\s+/g,'').replace('#','').toUpperCa
 $('code-form').addEventListener('submit',function(ev){
   ev.preventDefault();var c=parseCode($('code-in').value),out=$('code-msg');
   if(!c){out.textContent='题号格式不对，应类似 R2-48213。';return}
-  if(load(c[0],c[1]))out.textContent='已载入 '+codeOf();
+  if(loadRound(c[1],c[0]))out.textContent='已载入 '+codeOf();
 });
 $('c-score').textContent=store().score||0;
 // ---------- 自检（URL 带 ?selftest） ----------
 function selftest(){
-  var out=[],fail=0,maxMs=0,t0=Date.now(),cnt=0,tier,s;
-  // 旋转 4 次回原样
-  var r=rng(1),f=figure(r),R4=rots(f);out.push('旋转4次回原样 '+(eq(rot(R4[3]),f)?'OK':'FAIL'));
-  var bad=0;for(var t=0;t<NT;t++)if(ROT[ROT[ROT[ROT[t]]]]!==t||(VALID[t]&&!VALID[ROT[t]]))bad++;out.push('小三角旋转映射 '+(bad?'FAIL '+bad:'OK'));
-  for(tier=1;tier<=3;tier++)for(s=1;s<=40;s++){
-    var a=Date.now(),g=generate(tier,s*101);maxMs=Math.max(maxMs,Date.now()-a);cnt++;
+  var out=[],fail=0,maxMs=0,t0=Date.now(),cnt=0;
+  var sh=[[[0,0],[2,0],[0,2]]];sh.push(rot90(sh[0]));sh.push(rot90(sh[1]));sh.push(rot90(sh[2]));
+  out.push('旋转4次回原样 '+(ptsStr(rot90(sh[3]))===ptsStr(sh[0])?'OK':'FAIL'));
+  out.push('三角面积 '+(pop(mask(sh[0]))===8?'OK':'FAIL '+pop(mask(sh[0]))));
+  for(var s=1;s<=60;s++){
+    var a=Date.now(),g=generateRound(s*101);maxMs=Math.max(maxMs,Date.now()-a);cnt++;
     if(!g){fail++;continue}
-    var sols=solveAll(g.figR,g.pick,g.target,3);if(sols.length!==1)fail++;
+    for(var k=1;k<=3;k++){var q=g.qs[k],acc=empty();for(var i=0;i<q.shapes.length;i++){var pl=placed(q.shapes[i],q.sol[i]);if(!inside(pl))fail++;xorInto(acc,mask(pl))}if(!eq(acc,q.target))fail++}
   }
-  out.push('共 '+cnt+' 题，失败 '+fail+'，单题最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
-  load(3,777);$('c-ans').onclick();out.push('UI 看答案后胜利判定 '+(S.done?'OK':'FAIL')+'：'+$('c-msg').textContent);
-  load(2,4242);S.helped=false;for(var j=0;j<P.sol.set.length;j++){S.on[P.sol.set[j]]=true;S.ang[P.sol.set[j]]=P.sol.ang[j]}render();check();
-  out.push('UI 手动摆对 '+(S.done?'OK':'FAIL')+'：'+$('c-msg').textContent);
+  out.push('共 '+cnt+' 轮（每轮 3 题），失败 '+fail+'，单轮最长生成 '+maxMs+'ms，总 '+(Date.now()-t0)+'ms');
+  loadRound(777,3);$('c-ans').onclick();out.push('UI 看答案后过关 '+(S.done?'OK':'FAIL')+'：'+$('c-msg').textContent);
+  // 模拟玩家：逐块放到托盘默认位置，再用移动/旋转按钮挪到答案位置
+  loadRound(4242,2);
+  for(var i2=0;i2<Q.shapes.length;i2++){putOn(i2);var tg=Q.sol[i2],guard=0;
+    while(S.pl[i2].r!==tg.r&&guard++<4)rotSel(1);
+    guard=0;while((S.pl[i2].x!==tg.x||S.pl[i2].y!==tg.y)&&guard++<40){var p=S.pl[i2],dx=tg.x-p.x,dy=tg.y-p.y,bx=p.x,by=p.y;
+      if(dx)moveSel(dx>0?1:-1,0);if(S.pl[i2].x===bx&&dy)moveSel(0,dy>0?1:-1);else if(dy)moveSel(0,dy>0?1:-1);
+      if(S.pl[i2].x===bx&&S.pl[i2].y===by){S.pl[i2]={r:tg.r,x:tg.x,y:tg.y};render()}}}
+  check();out.push('UI 模拟摆放过关 '+(S.done?'OK':'FAIL')+'：'+$('c-msg').textContent);if(!S.done)fail++;
+  // 模拟鼠标拖动：把第 1 块向右拖 1 格
+  loadRound(555,1);putOn(0);var w=$('c-work'),rc=w.getBoundingClientRect(),sc=rc.width/8.6,P0=placed(Q.shapes[0],S.pl[0]),cx=0,cy=0,n=0,cand=null;
+  for(var tt=0;tt<NT&&!cand;tt++)if(inPoly(CEN[tt][0],CEN[tt][1],P0))cand=CEN[tt];
+  var x0=S.pl[0].x,px=rc.left+(cand[0]+.3)*sc,py=rc.top+(cand[1]+.3)*sc;
+  function fire(tp,x,y,tg){var e=document.createEvent('MouseEvents');e.initMouseEvent(tp,true,true,window,0,x,y,x,y,false,false,false,false,0,null);(tg||document).dispatchEvent(e)}
+  fire('mousedown',px,py,w);fire('mousemove',px+sc*1.1,py,document);fire('mouseup',px+sc*1.1,py,document);
+  var moved=S.pl[0].x!==x0;fire('mousedown',px+sc*1.1,py,w);fire('mousemove',px+sc*1.1-sc*1.1,py,document);fire('mouseup',px,py,document);
+  out.push('UI 鼠标拖动 '+(moved?'OK（x '+x0+'→'+(x0+1)+'，再拖回 '+S.pl[0].x+'）':'FAIL'));if(!moved)fail++;
   var pre=$('selftest');pre.style.display='block';pre.textContent=out.join('\n');
-  document.title=(fail||!S.done?'SELFTEST FAIL':'SELFTEST OK')+' · '+document.title;
+  document.title=(fail?'SELFTEST FAIL':'SELFTEST OK')+' · '+document.title;
 }
 var hc=parseCode(location.hash);
 if(/[?&]selftest/.test(location.search))selftest();
-else if(hc)load(hc[0],hc[1]);else load(2,1+Math.floor(Math.random()*99999));
+else if(hc)loadRound(hc[1],hc[0]);else loadRound(1+Math.floor(Math.random()*99999),1);
 })();
 </script>
 </body>

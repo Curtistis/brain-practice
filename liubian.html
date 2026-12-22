@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="六边速滑">
+<title>六边速滑 · 脑力谜题练习场</title>
+<meta name="description" content="六边速滑练习：三角形数字滑块，带分段解法，每一步都有图示。">
+<style>
+:root{color-scheme:light dark;
+--bg:#1f3fd6;
+--card:#fff;
+--ink:#0d1433;
+--mut:#4f587c;
+--line:#cdd3ec;
+--wall:#0d1433;
+--cell:#e3e8fb;
+--sel:#ffe0d9;
+--ok:#dcf5e7;
+--bad:#ffd3cf;
+--acc:#ff4f3a;--red:#e5383b;--green:#18a865;--blue:#2f6ef0}
+:root{--ld1:#9ab9f7;--ld2:#cfd8fb;--wood:#b5502f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}}
+:root[data-theme=dark]{--bg:#0b1450;--card:#141c40;--ink:#e8ecff;--mut:#a8b1da;--line:#2e3a6c;--wall:#e8ecff;--cell:#232e5c;--sel:#5b2b26;--ok:#123f2b;--bad:#5e1d1d;--ld1:#3b4f8f;--ld2:#2c3a76;--wood:#c4532f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.band{padding-top:24px;padding-bottom:24px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@supports (padding-block:1px){.band{padding-block:clamp(20px,3vw,40px)}}
+header,main,footer{max-width:1240px;margin-left:auto;margin-right:auto}
+header{padding-bottom:8px}
+h1{font-size:40px;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:900;margin:0 0 10px}
+header p{margin:0 0 10px;max-width:62ch;color:#dfe5ff}
+header a{color:#fff;text-decoration:underline}
+button,select,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{background:var(--card);color:var(--ink);border-radius:18px}
+.stage{padding:16px;padding:clamp(12px,2.5vw,28px);display:grid;justify-items:center;gap:16px}
+.side{padding:20px 22px}
+.side h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.rules{margin:0 0 14px;padding-left:1.3em;color:var(--ink)}
+.rules li{margin:4px 0}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn,select{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}
+.msg.win{color:var(--green)}
+.msg.warn{color:var(--red)}
+.tips{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.tips summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--acc)}
+.tips[open]{padding-bottom:12px}
+.tips h3{font-size:15px;margin:12px 0 4px}
+.tips p,.tips li{font-size:14px;margin:4px 0}
+.tips ol,.tips ul{margin:4px 0;padding-left:1.3em}
+.tips .eg{font-family:ui-monospace,Menlo,monospace;background:var(--cell);border-radius:6px;padding:6px 8px;white-space:pre;line-height:1.35;display:inline-block;margin:4px 0}
+.code{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.code label{font-weight:700}
+.code input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:13em}
+footer{color:#dfe5ff;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+
+/* 六边速滑 */
+#w-board{width:100%;max-width:460px;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#w-board .t{cursor:pointer}
+.viewer{width:100%;max-width:560px;display:grid;gap:10px}
+.vbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+.vbar .btn{min-width:48px;padding:0 10px}
+.vbar input[type=range]{flex:1 1 160px}
+.cap{background:var(--cell);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.5;min-height:3.2em}
+.cap b{color:var(--acc)}
+.phases{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}
+.phases li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.phases li.on{border-color:var(--acc);background:var(--sel);font-weight:700}
+.phases li.done{color:var(--mut)}
+.inp textarea{width:100%;min-height:76px;font:15px/1.4 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+@supports not (aspect-ratio:1/1){.row>*,.stat>*,.vbar>*{margin:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fff3cd;color:#000;padding:10px;font:14px/1.5 sans-serif"></div>
+<script>window.onerror=function(m,u,l,c){var d=document.getElementById('jserr');d.style.display='block';d.textContent='页面脚本出错：'+m+'（第 '+l+' 行）。请把这行文字截图发给作者。'};</script>
+<header class="band">
+  <h1>六边速滑</h1>
+  <p>24 个三角形拼成的六边形，里面是 22 块数字和 2 个空位。点一块三角形，它会穿过旁边的空位滑过去。把数字按 1–22 排好就完成。</p>
+  <p><a href="./">← 返回脑力谜题练习场</a></p>
+</header>
+<main class="band">
+  <section class="game">
+    <div class="stage">
+      <svg id="w-board" viewBox="-14 -14 428 374" role="img" aria-label="六边速滑盘面"></svg>
+      <div class="viewer" id="w-viewer" style="display:none">
+        <div class="cap" id="w-cap"></div>
+        <div class="vbar">
+          <button class="btn" id="w-first" aria-label="第一步">⏮</button>
+          <button class="btn" id="w-prev" aria-label="上一步">◀</button>
+          <button class="btn pri" id="w-play">▶ 自动</button>
+          <button class="btn" id="w-next" aria-label="下一步">▶</button>
+          <button class="btn" id="w-last" aria-label="最后">⏭</button>
+          <input type="range" id="w-range" min="0" max="0" value="0" aria-label="跳到第几步">
+        </div>
+        <div class="vbar"><button class="btn" id="w-back">从这一步开始自己玩</button></div>
+      </div>
+      <p class="stat" style="margin:0"><span>用时 <b id="w-time">0:00</b></span><span>步数 <b id="w-steps">0</b></span></p>
+      <p id="w-msg" class="msg" role="status" style="margin:0"></p>
+    </div>
+    <aside class="side">
+      <h2>六边速滑</h2>
+      <ol class="rules">
+        <li>空位总是两格相邻的三角形：一个朝上、一个朝下。</li>
+        <li>点一块挨着空位的三角形，它会<b>穿过</b>朝向和自己相反的那个空位，落进和自己朝向相同的空位。三角形永远不会翻面。</li>
+        <li>目标：按行从左到右排成 1–22，两个空位留在左下角。</li>
+      </ol>
+      <div class="row">
+        <button class="btn pri" id="w-new">新一局</button>
+        <button class="btn" id="w-hint">提示下一步</button>
+        <button class="btn pri" id="w-solve">看每一步的解法</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="w-tint"> 朝上、朝下用两种颜色区分</label>
+      <h3 style="margin:16px 0 6px;font-size:16px">解法分 4 段</h3>
+      <ul class="phases" id="w-phases"></ul>
+      <details class="tips"><summary>为什么这样拼更快（点开查看）</summary>
+<h3>1. 每个数只在半个盘面上找</h3>
+<p>三角形不会翻面，所以朝上的数只会出现在朝上的格子里：</p>
+<p>朝上：1 3 5 6 8 10 12 14 16 18 21<br>朝下：2 4 7 9 11 13 15 17 19 20 22</p>
+<p>勾选上面的"两种颜色区分"练几局，就能记住。</p>
+<h3>2. 每行最后两块一起放</h3>
+<p>行尾的 4、5（以及 11、12）一块一块放时，放第二块会把第一块挤走。解法里把它们一起带到位。</p>
+<h3>3. 最后两行从右往左，不要一行一行</h3>
+<p>第三行整行拼好后，第四行就没地方挪了，只能乱试。从右往左按"19、18、22 → 17、21 → 16、20 → 13、14、15"的顺序，拼好的部分不再碰，剩下的区域越来越小。</p>
+<h3>4. 怎么用这个页面练</h3>
+<ul><li>先点"看每一步的解法"，用 ◀ ▶ 一步一步看，黄色是要点的那块，箭头指向它会去的位置。</li>
+<li>看懂一段后，点"从这一步开始自己玩"试着自己走完这一段。</li>
+<li>卡住就点"提示下一步"。</li></ul>
+</details>
+      <details class="tips inp"><summary>输入你自己的盘面（点开）</summary>
+<p>按行从上到下、每行从左到右输入 24 个数，空位写 0。各行分别是 5、7、7、5 个。</p>
+<textarea id="w-in" placeholder="18 11 16 13 12&#10;1 2 21 7 5 20 3&#10;15 14 19 0 0 6 22&#10;4 8 9 10 17"></textarea>
+<div class="row"><button class="btn pri" id="w-load">载入这个盘面</button></div>
+<p id="w-inmsg" class="hint" style="margin:0"></p>
+</details>
+    </aside>
+  </section>
+  <pre id="selftest" style="display:none;background:var(--card);color:var(--ink);border-radius:18px;padding:14px 18px;margin-top:18px;white-space:pre-wrap"></pre>
+</main>
+<footer class="band">
+  <p>盘面和走法按"六边速滑"小程序的简单难度还原。解法由程序按上面 4 段的顺序逐段计算，每一段都是这一段里的最少步数。</p>
+</footer>
+<script>
+(function(){'use strict';
+// ---------- 盘面：4 行，每行 5/7/7/5 个三角形 ----------
+var ROWS=[[2,6,1],[1,7,1],[1,7,0],[2,6,0]];// [起始 x, 结束 x, 第一个是否朝上]
+var SL=[],IDX={},NB=[],H=86.6025,i,j;
+for(var r=0;r<4;r++)for(var x=ROWS[r][0];x<=ROWS[r][1];x++){var up=(x-ROWS[r][0])%2===0?ROWS[r][2]:1-ROWS[r][2];IDX[r+','+x]=SL.length;SL.push({r:r,x:x,up:up})}
+for(i=0;i<SL.length;i++){var s=SL[i],n=[],k;
+  if((k=IDX[s.r+','+(s.x-1)])!==undefined)n.push(k);if((k=IDX[s.r+','+(s.x+1)])!==undefined)n.push(k);
+  if(s.up&&(k=IDX[(s.r+1)+','+s.x])!==undefined)n.push(k);if(!s.up&&(k=IDX[(s.r-1)+','+s.x])!==undefined)n.push(k);NB.push(n)}
+var GOAL=[];for(i=0;i<19;i++)GOAL.push(i+1);GOAL.push(0,0,20,21,22);
+var GPOS={};for(i=0;i<24;i++)if(GOAL[i])GPOS[GOAL[i]]=i;
+var HOLEGOAL=[19,20];
+function $(id){return document.getElementById(id)}
+function rng(seed){var a=seed>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// ---------- 走法：一块穿过相反朝向的空位，落进同朝向的空位 ----------
+function holesOf(b){var h=[];for(var i=0;i<b.length;i++)if(b[i]===0||b[i]==='h')h.push(i);return h}
+function isHole(v){return v===0||v==='h'}
+function legal(b,lock){var h=holesOf(b),res=[];if(h.length!==2)return res;
+  for(var q=0;q<2;q++){var A=h[q],B=h[1-q];for(var z=0;z<NB[B].length;z++){var n=NB[B][z];if(n===A||isHole(b[n]))continue;if(lock&&b[n]==='L')continue;res.push([n,A])}}
+  return res}
+function apply(b,m){var c=b.slice();c[m[1]]=c[m[0]];c[m[0]]=b[m[1]];return c}
+// ---------- 分段求解：每段只关心这段要放的几块，其余块看成一样 ----------
+var GROUPS=[
+  {g:[1,2],name:'第一行：先放 1、2'},{g:[3],name:'第一行：放 3'},{g:[4,5],name:'第一行收尾：4、5 一起放'},
+  {g:[6,7],name:'第二行：放 6、7'},{g:[8],name:'第二行：放 8'},{g:[9],name:'第二行：放 9'},{g:[10],name:'第二行：放 10'},{g:[11,12],name:'第二行收尾：11、12 一起放'},
+  {g:[19,18,22],name:'最后两行，从右往左：先放 19、18、22'},{g:[17,21],name:'再往左：放 17、21'},{g:[16,20],name:'再往左：放 16、20'},{g:[13,14,15],name:'最后收尾：13、14、15，空位回到左下'}
+];
+var SECT=[{name:'第一行 1–5',from:0,to:2},{name:'第二行 6–12',from:3,to:7},{name:'最后两行右半：19、18、22、17、21',from:8,to:9},{name:'最后两行左半：16、20、13、14、15',from:10,to:11}];
+function bfsPhase(b,targets,placed,needHoles){
+  var tmap={},letters='abcdefghij',st=[],i;
+  for(i=0;i<targets.length;i++)tmap[targets[i]]=letters.charAt(i);
+  for(i=0;i<24;i++){var v=b[i];st.push(v===0?'h':tmap[v]?tmap[v]:placed[v]?'L':'.')}
+  function goal(a){for(var t=0;t<targets.length;t++)if(a[GPOS[targets[t]]]!==tmap[targets[t]])return false;if(needHoles&&(a[HOLEGOAL[0]]!=='h'||a[HOLEGOAL[1]]!=='h'))return false;return true}
+  var key=st.join('');if(goal(st))return [];
+  var par={},q=[key],qi=0;par[key]=null;
+  while(qi<q.length){if(q.length>600000)return null;var cur=q[qi++],arr=cur.split(''),ms=legal(arr,true);
+    for(var m=0;m<ms.length;m++){var nx=apply(arr,ms[m]),nk=nx.join('');if(par[nk]!==undefined)continue;par[nk]=[cur,ms[m]];
+      if(goal(nx)){var path=[],kk=nk;while(par[kk]){path.unshift(par[kk][1]);kk=par[kk][0]}return path}q.push(nk)}}
+  return null;
+}
+function solve(b){
+  var steps=[],placed={},cur=b.slice(),g=0,done=0;
+  while(g<GROUPS.length){
+    var targets=GROUPS[g].g.slice(),first=g,last=g;
+    var path=bfsPhase(cur,targets,placed,g===GROUPS.length-1);
+    // 少数情况下这一段在已固定的块不动时无解：把上一段也放开一起算
+    while(path===null&&first>0){first--;for(var t=0;t<GROUPS[first].g.length;t++){delete placed[GROUPS[first].g[t]];targets.unshift(GROUPS[first].g[t])}
+      path=bfsPhase(cur,targets,placed,g===GROUPS.length-1)}
+    if(path===null)return null;
+    for(var m=0;m<path.length;m++){steps.push({m:path[m],ph:g,mv:cur[path[m][0]]});cur=apply(cur,path[m])}
+    if(!path.length)steps.push({m:null,ph:g});
+    for(t=0;t<targets.length;t++)placed[targets[t]]=1;g++;
+  }
+  return steps;
+}
+function solved(b){for(var i=0;i<24;i++)if(b[i]!==GOAL[i])return false;return true}
+function scramble(seed){var r=rng(seed),b=GOAL.slice(),prev=-1;for(var k=0;k<400;k++){var ms=legal(b),c=[];for(var z=0;z<ms.length;z++)if(ms[z][1]!==prev)c.push(ms[z]);var m=c[Math.floor(r()*c.length)];prev=m[0];b=apply(b,m)}if(solved(b))return scramble(seed+1);return b}
+// ---------- 绘制 ----------
+var B=null,S=null,VIEW=null,tint=false,timer=null,auto=null;
+function tri(i){var s=SL[i],cx=s.x*50,y=s.r*H;return s.up?[[cx-50,y+H],[cx+50,y+H],[cx,y]]:[[cx-50,y],[cx+50,y],[cx,y+H]]}
+function cen(i){var s=SL[i],y=s.r*H;return [s.x*50,s.up?y+H*2/3:y+H/3]}
+function draw(b,hl,dest){
+  var svg=$('w-board'),h='',i;
+  h+='<defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff4f3a"/></marker></defs>';
+  for(i=0;i<24;i++){var p=tri(i),pts=p[0].join(',')+' '+p[1].join(',')+' '+p[2].join(','),v=b[i],c=cen(i);
+    if(v===0){h+='<polygon points="'+pts+'" fill="none" stroke="'+(dest===i?'#ff4f3a':'rgba(127,140,190,.35)')+'" stroke-width="'+(dest===i?4:1.5)+'"'+(dest===i?' stroke-dasharray="10 6"':'')+'/>';continue}
+    var fill=hl===i?'#ffd84a':(tint&&!SL[i].up?'#1b5fd6':'#2a86f5'),tc=hl===i?'#0d1433':'#fff';
+    h+='<g class="t" data-i="'+i+'"><polygon points="'+pts+'" fill="'+fill+'" stroke="#e9f1ff" stroke-width="2.5" stroke-linejoin="round"/><text x="'+c[0]+'" y="'+(c[1]+11)+'" text-anchor="middle" font-size="32" font-family="system-ui,sans-serif" fill="'+tc+'">'+v+'</text></g>'}
+  if(hl!=null&&dest!=null){var a=cen(hl),d=cen(dest),dx=d[0]-a[0],dy=d[1]-a[1],L=Math.sqrt(dx*dx+dy*dy);
+    h+='<line x1="'+(a[0]+dx/L*18)+'" y1="'+(a[1]+dy/L*18)+'" x2="'+(d[0]-dx/L*14)+'" y2="'+(d[1]-dy/L*14)+'" stroke="#ff4f3a" stroke-width="5" stroke-linecap="round" marker-end="url(#ar)"/>'}
+  svg.innerHTML=h;
+}
+function fmt(s){var m=Math.floor(s/60),ss=s%60;return m+':'+(ss<10?'0':'')+ss}
+function msg(t,c){var m=$('w-msg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+function tick(){if(S&&!VIEW)$('w-time').textContent=fmt(Math.floor(((S.end||Date.now())-S.t0)/1000))}
+function phaseList(active){
+  var ul=$('w-phases'),h='',cnt=[0,0,0,0];
+  if(VIEW)for(var k=0;k<VIEW.steps.length;k++)if(VIEW.steps[k].m)for(var q=0;q<4;q++)if(VIEW.steps[k].ph>=SECT[q].from&&VIEW.steps[k].ph<=SECT[q].to)cnt[q]++;
+  for(var q2=0;q2<4;q2++){var cls=active===q2?'on':(active>q2?'done':'');h+='<li data-s="'+q2+'" class="'+cls+'"><span>'+(q2+1)+'. '+SECT[q2].name+'</span>'+(VIEW?'<span>'+cnt[q2]+' 步</span>':'')+'</li>'}
+  ul.innerHTML=h;
+}
+function sectOf(ph){for(var q=0;q<4;q++)if(ph>=SECT[q].from&&ph<=SECT[q].to)return q;return 3}
+function playMode(b,keepTimer){
+  stopAuto();VIEW=null;B=b.slice();if(!keepTimer)S={t0:Date.now(),end:0,n:0};
+  $('w-viewer').style.display='none';draw(B);phaseList(-1);$('w-steps').textContent=S.n;tick();
+}
+function newGame(seed){playMode(scramble(seed||1+Math.floor(Math.random()*999999)));msg('点挨着空位的三角形就能移动。')}
+// ---------- 看解法 ----------
+function startView(){
+  var steps=solve(B);if(!steps){msg('这个盘面无法还原。','warn');return}
+  var boards=[B.slice()],cur=B.slice(),real=[];
+  for(var k=0;k<steps.length;k++)if(steps[k].m){real.push(steps[k]);cur=apply(cur,steps[k].m);boards.push(cur.slice())}
+  VIEW={steps:real,boards:boards,k:0};stopAuto();$('w-viewer').style.display='';
+  $('w-range').max=String(real.length);showStep(0);msg('共 '+real.length+' 步。黄色是要点的那块，箭头指向它会滑到的位置。');
+}
+function showStep(k){
+  if(!VIEW)return;k=Math.max(0,Math.min(VIEW.steps.length,k));VIEW.k=k;$('w-range').value=String(k);
+  var b=VIEW.boards[k];
+  if(k>=VIEW.steps.length){draw(b);$('w-cap').innerHTML='<b>完成！</b>一共 '+VIEW.steps.length+' 步。';phaseList(4);$('w-steps').textContent=k;return}
+  var st=VIEW.steps[k],g=GROUPS[st.ph],firstOfPhase=k===0||VIEW.steps[k-1].ph!==st.ph,left=0;
+  for(var z=k;z<VIEW.steps.length&&VIEW.steps[z].ph===st.ph;z++)left++;
+  draw(b,st.m[0],st.m[1]);phaseList(sectOf(st.ph));$('w-steps').textContent=k;
+  $('w-cap').innerHTML='第 '+(k+1)+' / '+VIEW.steps.length+' 步　<b>点 '+st.mv+'</b><br>'+g.name+(firstOfPhase?'（这一段新开始）':'')+'，这一段还剩 '+left+' 步。';
+}
+function stopAuto(){if(auto){clearInterval(auto);auto=null}$('w-play').textContent='▶ 自动'}
+$('w-first').onclick=function(){stopAuto();showStep(0)};
+$('w-prev').onclick=function(){stopAuto();showStep(VIEW.k-1)};
+$('w-next').onclick=function(){stopAuto();showStep(VIEW.k+1)};
+$('w-last').onclick=function(){stopAuto();showStep(VIEW.steps.length)};
+$('w-range').oninput=function(){stopAuto();showStep(+this.value)};
+$('w-play').onclick=function(){if(auto){stopAuto();return}if(VIEW.k>=VIEW.steps.length)showStep(0);this.textContent='⏸ 暂停';auto=setInterval(function(){if(!VIEW||VIEW.k>=VIEW.steps.length){stopAuto();return}showStep(VIEW.k+1)},700)};
+$('w-back').onclick=function(){var b=VIEW.boards[VIEW.k];playMode(b);msg(solved(b)?'已经完成了，点"新一局"再来。':'现在轮到你自己走，卡住了点"提示下一步"。')};
+$('w-phases').addEventListener('click',function(ev){var li=ev.target;while(li&&li!==this&&!li.getAttribute('data-s'))li=li.parentNode;if(!VIEW||!li||li===this)return;var q=+li.getAttribute('data-s');
+  for(var k=0;k<VIEW.steps.length;k++)if(sectOf(VIEW.steps[k].ph)===q){stopAuto();showStep(k);return}});
+// ---------- 自己玩 ----------
+function tapSlot(i){
+  if(VIEW||!B||solved(B))return;var ms=legal(B);
+  for(var z=0;z<ms.length;z++)if(ms[z][0]===i){B=apply(B,ms[z]);S.n++;$('w-steps').textContent=S.n;draw(B);
+    if(solved(B)){S.end=Date.now();tick();msg('完成！用时 '+fmt(Math.floor((S.end-S.t0)/1000))+'，'+S.n+' 步。','win')}else msg('');return}
+  msg('这块现在动不了：它要挨着空位，并且另一个空位和它朝向相同。','warn');
+}
+$('w-board').addEventListener('click',function(ev){var g=ev.target;while(g&&g!==this&&!g.getAttribute('data-i'))g=g.parentNode;if(g&&g!==this)tapSlot(+g.getAttribute('data-i'))});
+$('w-new').onclick=function(){newGame()};
+$('w-solve').onclick=function(){if(VIEW){stopAuto();showStep(0);return}if(solved(B)){msg('已经是完成状态，先点"新一局"。');return}startView()};
+// 提示沿用同一份解法（盘面还在解法路线上时），避免每步重算导致来回走
+var PLAN=null;
+function nextHint(){
+  var key=B.join(',');
+  if(PLAN){var k=PLAN.idx[key];if(k!==undefined&&k<PLAN.steps.length)return PLAN.steps[k]}
+  var st=solve(B);if(!st)return null;var real=[],idx={},c=B.slice();for(var z=0;z<st.length;z++)if(st[z].m){idx[c.join(',')]=real.length;real.push(st[z]);c=apply(c,st[z].m)}
+  PLAN={steps:real,idx:idx};return real[0]||null;
+}
+$('w-hint').onclick=function(){if(VIEW){$('w-back').onclick()}if(solved(B))return;var f=nextHint();if(!f)return;
+  draw(B,f.m[0],f.m[1]);msg('提示：点 '+f.mv+'（'+GROUPS[f.ph].name+'）。')};
+$('w-tint').onchange=function(){tint=this.checked;if(VIEW)showStep(VIEW.k);else draw(B)};
+$('w-load').onclick=function(){
+  var nums=($('w-in').value.match(/\d+/g)||[]).map(Number),out=$('w-inmsg');
+  if(nums.length!==24){out.textContent='需要正好 24 个数（现在是 '+nums.length+' 个）。';return}
+  var seen={},z=0;for(var k=0;k<24;k++){var v=nums[k];if(v===0){z++;continue}if(v<1||v>22||seen[v]){out.textContent='数字 '+v+' 不对：应该是 1–22 各一次，加两个 0。';return}seen[v]=1;
+    if(SL[k].up!==SL[GPOS[v]].up){out.textContent='第 '+(k+1)+' 格的 '+v+' 朝向不对（三角形不会翻面），检查一下有没有输错。';return}}
+  if(z!==2){out.textContent='空位（0）要正好 2 个。';return}
+  var h=holesOf(nums);if(NB[h[0]].indexOf(h[1])<0){out.textContent='两个空位应该挨在一起。';return}
+  if(!solve(nums)){out.textContent='这个盘面无法还原，检查一下有没有输错。';return}
+  playMode(nums);out.textContent='已载入。可以点"看每一步的解法"。';msg('已载入你的盘面。');
+};
+function selftest(){
+  var out=[],fail=0,t0=Date.now(),tot=0,mx=0,mn=1e9,slow=0;
+  for(var s=1;s<=60;s++){var b=scramble(s*7),a=Date.now(),st=solve(b),dt=Date.now()-a;slow=Math.max(slow,dt);
+    if(!st){fail++;out.push('无解 seed '+s);continue}var c=b.slice(),n=0;for(var k=0;k<st.length;k++)if(st[k].m){c=apply(c,st[k].m);n++}
+    if(!solved(c)){fail++;out.push('没还原 seed '+s)}tot+=n;mx=Math.max(mx,n);mn=Math.min(mn,n)}
+  out.push('60 局：失败 '+fail+'，步数 平均 '+Math.round(tot/60)+'，最少 '+mn+'，最多 '+mx+'；单局求解最长 '+slow+'ms，总 '+(Date.now()-t0)+'ms');
+  // 视频里的第一个盘面
+  var vid=[18,11,16,13,12,1,2,21,7,5,20,3,15,14,19,0,0,6,22,4,8,9,10,17];
+  var okOri=true;for(var k2=0;k2<24;k2++)if(vid[k2]&&SL[k2].up!==SL[GPOS[vid[k2]]].up)okOri=false;
+  var sv=solve(vid);out.push('视频盘面：朝向检查 '+(okOri?'OK':'FAIL')+'，求解 '+(sv?'OK '+sv.filter(function(x){return x.m}).length+' 步':'FAIL'));if(!okOri||!sv)fail++;
+  // UI：载入视频盘面 → 看解法 → 跳到最后 → 完成
+  $('w-in').value=vid.join(' ');$('w-load').onclick();startView();showStep(VIEW.steps.length);var ok=/完成/.test($('w-cap').textContent)&&solved(VIEW.boards[VIEW.k]);
+  out.push('UI 看解法到最后 '+(ok?'OK':'FAIL'));if(!ok)fail++;
+  // UI：从第 3 步自己玩，按提示点到完成
+  showStep(3);$('w-back').onclick();var guard=0;while(!solved(B)&&guard++<400){var f=nextHint();tapSlot(f.m[0])}
+  out.push('UI 按提示点到完成 '+(solved(B)?'OK':'FAIL')+'：'+$('w-msg').textContent);if(!solved(B))fail++;
+  var pre=$('selftest');pre.style.display='block';pre.textContent=out.join('\n');document.title=(fail?'SELFTEST FAIL':'SELFTEST OK')+' · '+document.title;
+}
+timer=setInterval(tick,500);
+if(/[?&]selftest/.test(location.search))selftest();else newGame();
+})();
+</script>
+</body>
+</html>
